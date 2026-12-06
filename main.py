@@ -100,7 +100,7 @@ if __name__ == '__main__':
     except SystemExit:
         raise
     except Exception as _e:
-        print(f"  خطأ تشغيل واجهة الويب: {_e}", flush=True)
+        print(f"  Web interface operation error: {_e}", flush=True)
         raise SystemExit(1)
 
 # - By: T.me/sii_3
