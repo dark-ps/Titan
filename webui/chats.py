@@ -1,0 +1,187 @@
+from __future__ import annotations;import json;import re;import shutil;import threading;import time;import uuid;from pathlib import Path;from.import store;from.store import ApiError;PROJECTS=store.ROOT/"Projects";_lock=threading.RLock();_ID=re.compile(r"^[a-f0-9]{12}$");_PROJ=re.compile(r"^[^\x00-\x1f<>:\"/\\|?*]{1,60}$");_SKIP_DIRS={".git","node_modules","__pycache__",".venv","venv",".idea",".vscode",".darkps"}
+def _path(cid:str)->None:
+ if not _ID.match(str(cid or "")):
+  raise ApiError("Bad chat id",400)
+def _read(cid:str)->dict:
+ _path(cid)
+ try:
+  chat=store.database.chat_get(cid)
+  if chat is None:raise ApiError("Chat not found",404)
+  return chat
+ except ApiError:raise
+ except Exception:raise ApiError("Couldn't read the chat from the database",500)
+def _write(chat:dict)->None:
+ store.database.chat_save(chat)
+def _summary(c:dict)->dict:
+ return{"id":c["id"],"title":c.get("title")or "","updated":c.get("updated",0),"created":c.get("created",0),"pinned":bool(c.get("pinned")),"archived":bool(c.get("archived")),"project":c.get("project")or "","model":c.get("model")or "","count":c["count"]if "count" in c else len(c.get("messages")or[])}
+def list_chats(q:str="",archived:bool=False)->list:
+ q=(q or "").strip().lower();rows=[]
+ with _lock:
+  for c in store.database.chat_index(archived):
+   if q:
+    hay=(c.get("title")or "").lower()
+    if q not in hay:hay=" ".join(m.get("text","")for m in((store.database.chat_get(c["id"])or{}).get("messages")or[])).lower()
+    if q not in hay:continue
+   rows.append(_summary(c))
+ rows.sort(key=lambda r:(not r["pinned"],-r["updated"]));return rows
+def create_chat(project:str="",model:str="",mode:str="")->dict:
+ now=time.time();c={"id":uuid.uuid4().hex[:12],"title":"","created":now,"updated":now,"pinned":False,"project":clean_project(project,create=False),"model":model or "","mode":mode or "","auto_approve":False,"skills":[],"thinking":False,"effort":"medium","messages":[]}
+ with _lock:
+  _write(c)
+ return c
+def get_chat(cid:str)->dict:
+ with _lock:
+  return _read(cid)
+def update_chat(cid:str,d:dict)->dict:
+ with _lock:
+  c=_read(cid)
+  if "title" in d:
+   c["title"]=str(d["title"]or "").strip()[:120]
+  if "pinned" in d:
+   c["pinned"]=bool(d["pinned"])
+  if "archived" in d:
+   c["archived"]=bool(d["archived"])
+   if c["archived"]:
+    c["pinned"]=False
+  if "model" in d:
+   c["model"]=str(d["model"]or "");c["mode"]=str(d.get("mode")or "")
+  if "project" in d:
+   c["project"]=clean_project(d["project"],create=False)
+  if "auto_approve" in d:
+   c["auto_approve"]=bool(d["auto_approve"])
+  if "skills" in d:
+   c["skills"]=list(dict.fromkeys(str(x)for x in(d.get("skills")or[])if re.fullmatch(r"[a-z0-9][a-z0-9_-]{0,60}",str(x))))[:40]
+  if "thinking" in d:
+   c["thinking"]=bool(d["thinking"])
+  if "effort" in d:
+   e=str(d["effort"]or "medium").lower();c["effort"]=e if e in("low","medium","high","max")else "medium"
+  _write(c);return c
+def delete_chat(cid:str)->dict:
+ _path(cid)
+ with _lock:store.database.chat_delete(cid)
+ return{"ok":True}
+def add_message(cid:str,msg:dict)->dict:
+ with _lock:
+  c=_read(cid);msg.setdefault("id",uuid.uuid4().hex[:10]);msg.setdefault("ts",time.time());c["messages"].append(msg);c["updated"]=time.time()
+  if not c.get("title")and msg.get("role")=="user":
+   c["title"]=auto_title(msg.get("text","")or ", ".join(str(a.get("name")or a.get("path",""))for a in msg.get("attachments")or[]))
+  _write(c);return msg
+def truncate_from(cid:str,index:int)->dict:
+ with _lock:
+  c=_read(cid)
+  if 0<=index<len(c["messages"]):
+   c["messages"]=c["messages"][:index];c["updated"]=time.time();_write(c)
+  return c
+def auto_title(text:str)->str:
+ t=re.sub(r"\s+"," ",re.sub(r"```.*?```"," ",text or "",flags=re.S)).strip();t=re.sub(r"^(please|pls|\u0644\u0648 \u0633\u0645\u062d\u062a|\u0645\u0646 \u0641\u0636\u0644\u0643|\u0645\u0645\u0643\u0646|\u0627\u0631\u064a\u062f|\u0623\u0631\u064a\u062f|\u0627\u0646\u064a \u0627\u0631\u064a\u062f|\u0627\u0628\u064a|\u0623\u0628\u064a)\s+","",t,flags=re.I)
+ if len(t)>52:
+  cut=t[:52].rsplit(" ",1)[0];t=(cut or t[:52])+"…"
+ return t or "New chat"
+def clean_project(name,create=True)->str:
+ name=str(name or "").strip().strip(".")
+ if not name:
+  return ""
+ if not _PROJ.match(name)or store._reserved(name):
+  raise ApiError("Bad project name",400)
+ if create:
+  (PROJECTS/name).mkdir(parents=True,exist_ok=True)
+ return name
+def workspace_for(project:str="")->Path:
+ PROJECTS.mkdir(parents=True,exist_ok=True);name=clean_project(project,create=True)if project else "";return(PROJECTS/name).resolve()if name else PROJECTS.resolve()
+def list_projects()->list:
+ PROJECTS.mkdir(parents=True,exist_ok=True);counts={}
+ for c in list_chats():
+  counts[c["project"]]=counts.get(c["project"],0)+1
+ rows=[]
+ for d in sorted(PROJECTS.iterdir(),key=lambda p:p.name.lower()):
+  if d.is_dir()and not d.name.startswith("."):
+   rows.append({"name":d.name,"chats":counts.get(d.name,0)})
+ return rows
+def create_project(name:str)->dict:
+ return{"name":clean_project(name,create=True)}
+def _all_chats()->list:
+ return list_chats(archived=False)+list_chats(archived=True)
+def rename_project(old:str,new:str)->dict:
+ old=clean_project(old,create=False);new=clean_project(new,create=False)
+ if not old or not new:
+  raise ApiError("Project name required")
+ if old==new:
+  return{"name":new}
+ src,dst=PROJECTS/old,PROJECTS/new
+ if not src.is_dir():
+  raise ApiError("Project not found",404)
+ if dst.exists()and dst.resolve()!=src.resolve():
+  raise ApiError("A project with this name already exists",409)
+ try:
+  src.rename(dst)
+ except OSError as e:
+  raise ApiError(f"Couldn't rename the folder: {e}",400)
+ with _lock:
+  for c in _all_chats():
+   if c["project"]==old:
+    update_chat(c["id"],{"project":new})
+ return{"name":new}
+def delete_project(name:str,remove_files:bool=False)->dict:
+ name=clean_project(name,create=False)
+ if not name:
+  raise ApiError("Project name required")
+ with _lock:
+  for c in _all_chats():
+   if c["project"]==name:
+    update_chat(c["id"],{"project":""})
+ if remove_files:
+  shutil.rmtree(PROJECTS/name,ignore_errors=True)
+ return{"ok":True}
+def _inside(base:Path,target:Path)->bool:
+ try:
+  target.resolve().relative_to(base.resolve());return True
+ except Exception:
+  return False
+def safe_path(project:str,rel:str)->Path:
+ base=workspace_for(project);p=(base/(rel or "")).resolve()
+ if not _inside(base,p):
+  raise ApiError("Path is outside the workspace",403)
+ return p
+def tree(project:str,limit:int=1500)->list:
+ base=workspace_for(project);out=[]
+ for p in sorted(base.rglob("*"),key=lambda x:(str(x.parent).lower(),x.is_file(),x.name.lower())):
+  rel=p.relative_to(base)
+  if any(part in _SKIP_DIRS or part.startswith(".darkps")for part in rel.parts):
+   continue
+  if not project and rel.parts and(base/rel.parts[0]).is_dir()and len(rel.parts)>=1 and(base/rel.parts[0]).name in{x["name"]for x in list_projects()}:
+   continue
+  try:
+   st=p.stat()
+  except OSError:
+   continue
+  out.append({"path":rel.as_posix(),"name":p.name,"dir":p.is_dir(),"size":0 if p.is_dir()else st.st_size,"mtime":st.st_mtime})
+  if len(out)>=limit:
+   break
+ return out
+TEXT_EXT={".py",".txt",".md",".json",".js",".ts",".jsx",".tsx",".html",".css",".yml",".yaml",".toml",".ini",".cfg",".sh",".bat",".ps1",".sql",".csv",".xml",".c",".h",".cpp",".java",".go",".rs",".php",".rb",".kt",".swift",".env",".log",".svg",".lua",".dart",".mk",".gradle"};IMG_EXT={".png",".jpg",".jpeg",".gif",".webp",".bmp",".svg",".ico"}
+def read_file(project:str,rel:str,limit:int=400_000)->dict:
+ p=safe_path(project,rel)
+ if not p.is_file():
+  raise ApiError("File not found",404)
+ ext=p.suffix.lower();size=p.stat().st_size
+ if ext in IMG_EXT:
+  return{"kind":"image","name":p.name,"size":size}
+ if ext not in TEXT_EXT and size>0:
+  head=p.read_bytes()[:2048]
+  if b"\x00" in head:
+   return{"kind":"binary","name":p.name,"size":size}
+ data=p.read_bytes()[:limit];return{"kind":"text","name":p.name,"size":size,"truncated":size>limit,"text":data.decode("utf-8",errors="replace")}
+def save_upload(project:str,name:str,raw:bytes)->dict:
+ base=workspace_for(project);up=base/"uploads";up.mkdir(parents=True,exist_ok=True);stem=re.sub(r"[^\w.\- \u0600-\u06FF]","_",Path(name or "file").name).strip(" .")or "file";target=up/stem;i=1
+ while target.exists():
+  target=up/f"{Path(stem).stem}-{i}{Path(stem).suffix}";i+=1
+ target.write_bytes(raw);return{"path":target.relative_to(base).as_posix(),"name":target.name,"size":len(raw)}
+def delete_file(project:str,rel:str)->dict:
+ p=safe_path(project,rel)
+ if p==workspace_for(project):
+  raise ApiError("Can't delete the workspace")
+ if p.is_dir():
+  shutil.rmtree(p,ignore_errors=True)
+ elif p.exists():
+  p.unlink()
+ return{"ok":True}
