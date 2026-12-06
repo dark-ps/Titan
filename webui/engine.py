@@ -292,6 +292,8 @@ def _written_path(ng:dict)->str:
    return v.lstrip("./")or v
  return ""
 _TRANSIENT=re.compile(r"timed?\s*out|timeout|connection|temporar|429|503|reset by peer|502|504",re.I);_QUOTA=re.compile(r"daily limit|quota exhausted|insufficient quota",re.I);_SAVED_CLAIM=["created and saved","saved to","wrote to","написан","создан файл","сохранён","сохранен"];_NOACCESS=["no access to a file","no file execution","don't have access to a file","do not have access to a file","no access to execute","cannot execute code","can't execute code","no workspace","no writable","enable the file tools","provide a workspace"];_PROMISE=re.compile(r"(?i)(let me|i will|i'll|i am going to|\u0633\u0623\u0642\u0648\u0645|\u0633\u0648\u0641|\u062f\u0639\u0646\u064a|\u062e\u0644\u0646\u064a|\u0631\u0627\u062d)\b.{0,160}[:：]\s*$",re.S)
+_ОТВ='You wrote plain text with no marker, so the system cannot tell whether you are continuing or finished. Decide for yourself now. If any work remains (an unfinished step, an empty or failed result that needs a different approach, something not yet verified): output TOOL: with the next action. If the task is fully done and verified: output FINAL: with the result. If you have genuinely tried different approaches and cannot go further: output FINAL: saying what you tried, what failed and what you need from the user. Never end on a plain sentence.'
+def _дл(п,т):return bool(т)or bool(_PROMISE.search(п))
 class Run:
  def __init__(self,chat_id:str,text:str,attachments:list|None=None,regen:bool=False):
   self.chat_id=chat_id;self.text=text;self.attachments=attachments or[];self.regen=regen;self.events:list=[];self.blocks:list=[];self.files:list=[];self.cond=threading.Condition();self.done=False;self.stop_ev=threading.Event();self.pending:dict={};self._tool_t0:dict={};self.auto=False;self.started=time.time();self.status="queued";self.error="";self.final_text="";self.inbox:list=[];self.thinking=False;self.thread=threading.Thread(target=self._main,daemon=True,name=f"ps-run-{chat_id}")
@@ -476,7 +478,7 @@ class Run:
     ctx.edb.add_message("user",user_text)
   except Exception:
    pass
-  stuck=net_err=syn_retry=0;saved_ok=hallu1=hallu2=False;plain_nudge=0;py_targets=set()
+  stuck=net_err=syn_retry=0;saved_ok=hallu1=hallu2=False;tools_run=0;py_targets=set()
   for step in range(MAX_STEPS):
    if self.stop_ev.is_set():
     raise Stopped()
@@ -533,7 +535,7 @@ class Run:
      pass
     return
    if isinstance(ng,dict)and kind:
-    self.emit("demote");self.emit("close");stuck=0;res_name,res,ok,summary=self._tool(C,ctx,ws,kind,ng,py_targets)
+    self.emit("demote");self.emit("close");stuck=0;tools_run+=1;res_name,res,ok,summary=self._tool(C,ctx,ws,kind,ng,py_targets)
     if ok and kind in("запись","замена"):
      saved_ok=True
     msgs.append({"role":"assistant","content":raw});msgs.append({"role":"system","content":f"TOOL RESULT ({res_name}):\n{res}"});self._maybe_skill(msgs,res_name,ng,getattr(self,"_last_raw_res",None));msgs=D._trim_messages(msgs,макс=240000);continue
@@ -551,8 +553,11 @@ class Run:
     continue
    plain=(secs["plain"]or D.без_нативн_думания(raw)or "").strip()
    if plain:
-    if plain_nudge<1 and _PROMISE.search(plain):
-     plain_nudge+=1;self.emit("demote");msgs+=[{"role":"assistant","content":raw},{"role":"system","content":"Your last response was ordinary text, not an action or completed answer. " "If you promised to use a tool, invoke it now with TOOL: and its payload. Otherwise reply with FINAL:."}];continue
+    if _дл(plain,tools_run):
+     stuck+=1
+     if stuck>=8:
+      raise RuntimeError("Model stopped acting without finishing or saying it is blocked.")
+     self.emit("demote");msgs+=[{"role":"assistant","content":raw},{"role":"system","content":_ОТВ}];continue
     self.final_text=plain;self._sync_final(plain)
     try:
      C.mem.чс("assistant",raw,str(ws))
