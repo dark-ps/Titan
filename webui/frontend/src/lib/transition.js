@@ -7,7 +7,7 @@ import { setFont } from "./look";
 let busy = false;
 const wait = ms => new Promise(r => setTimeout(r, ms));
 
-async function veil(prepare, apply) {
+export async function veil(prepare, apply) {
   if (busy) return;
   busy = true;
   const loading = prepare(); // runs while the veil plays
