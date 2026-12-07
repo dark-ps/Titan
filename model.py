@@ -3,7 +3,7 @@ from __future__ import annotations
 import os
 from dataclasses import dataclass, field
 
-м = "glm-4.7-flash"  # модель по умолчанию :|
+м = "qwen7b"  # hypothetical
 
 мс = [
 # как добавить модели? :\\
@@ -11,11 +11,11 @@ from dataclasses import dataclass, field
 #  ↘
 #    ↘
     # ('gpt-6-astra', 'gpt'), # - gpt.py
-    ('glm-4.7-flash', 'Cloudflare'), # - Cloudflare.py
-    ('glm-5.2', 'Cloudflare'), # - Cloudflare.py
-   # ('gemini-3.5-flash', 'google'), # - google.py
-   # ('kimi-k3', 'kimi'), # - kimi.py
-   # ('qwen-3.8-max', 'qwenai'), # - qwenai.py
+    
+    ('qwen7b', 'Test')
+    
+   # ('large-07', 'FanuonAI'), # - FanuonAI.py
+   # ('prime-07', 'FanuonAI'), # - FanuonAI.py
    # ('deepseek-v4-flash', 'deepseek'), # deepseek.py
    # ('halagpt-large', 'fanuonai'), # - fanuonai.py   
    # ('claude-5.1-fable', 'darkps'), # darkps.py
@@ -106,4 +106,3 @@ try:
     _apply_saved(globals())
 except Exception:
     pass
-
