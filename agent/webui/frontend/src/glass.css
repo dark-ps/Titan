@@ -1,0 +1,61 @@
+/* Glass — optional skin (Settings > General, off by default). Material only: no layout changes,
+   no drop shadows, no gradients that fade over content. Loaded last, as part of app-glass.css. */
+:root{
+  --gl:linear-gradient(165deg,rgba(255,255,255,.82),rgba(255,255,255,.42) 55%,rgba(255,255,255,.62));
+  --gl-strong:linear-gradient(165deg,rgba(255,255,255,.96),rgba(255,255,255,.70));
+  --gl-rim:inset 0 1px 0 rgba(255,255,255,.95),inset 0 0 0 1px rgba(60,55,45,.13),inset 0 -1px 0 rgba(255,255,255,.6);
+  --gl-solid-rim:inset 0 1px 0 rgba(255,255,255,.28),inset 0 0 0 1px rgba(255,255,255,.12);
+  --gl-menu:rgba(252,251,248,.72);
+  --gl-wash:linear-gradient(140deg,rgba(120,150,210,.13),rgba(120,150,210,0) 42%,rgba(210,150,120,0) 60%,rgba(210,150,120,.12));
+  --gl-blur:blur(18px) saturate(1.7);
+}
+[data-theme=dark]{
+  --gl:linear-gradient(165deg,rgba(255,255,255,.105),rgba(255,255,255,.035) 55%,rgba(255,255,255,.07));
+  --gl-strong:linear-gradient(165deg,rgba(255,255,255,.17),rgba(255,255,255,.09));
+  --gl-rim:inset 0 1px 0 rgba(255,255,255,.20),inset 0 0 0 1px rgba(255,255,255,.095),inset 0 -1px 0 rgba(255,255,255,.07);
+  --gl-solid-rim:inset 0 1px 0 rgba(255,255,255,.9),inset 0 -2px 0 rgba(0,0,0,.10);
+  --gl-menu:rgba(44,44,43,.66);
+  --gl-wash:linear-gradient(140deg,rgba(120,150,230,.085),rgba(120,150,230,0) 42%,rgba(230,150,110,0) 60%,rgba(230,150,110,.07));
+}
+/* an even, very soft tint behind everything so the glass has something to show */
+body,.main,.sidebar,.settings-page,.ps-box{background-image:var(--gl-wash)!important;background-attachment:fixed!important}
+
+/* cards and containers */
+.settings-page .set-me,.settings-page .set-group,.settings-page .set-card,.appearance .ap-card,.stats>div,.mcp-card,.connect,.pv-tile,
+.gg-add,.gg-card,.ac2-card,.cap-list,.set-sec .list,.proj-bg,.file-chips>.file-chip,.file-chips>.fc-toggle,.vw-modal .vw-bar,.prose pre{
+  background:var(--gl)!important;box-shadow:var(--gl-rim)!important;border-color:transparent!important}
+.settings-page .set-group{border-radius:22px}
+
+/* fields */
+.settings-page input:not([type=checkbox]):not([type=range]),.settings-page select,.settings-page textarea:not(.grow-box>textarea),
+.settings-page .pop-search,.grow-box,.side-search,.ap-search,.isl-search,.ui-pick,.auth input,.gg-f input,.pw-in input,.ac2-input{
+  background:var(--gl)!important;box-shadow:var(--gl-rim)!important;border-color:transparent!important}
+.settings-page .pop-search input,.side-search input,.ap-search input,.isl-search input{background:transparent!important;box-shadow:none!important}
+.settings-page input:focus,.grow-box:focus-within,.side-search:focus-within,.ap-search:focus-within{box-shadow:var(--gl-rim),inset 0 0 0 1px color-mix(in srgb,var(--text) 34%,transparent)!important}
+
+/* buttons, chips, small controls */
+.glass-btn,.tbp,.icon-btn.side-x,.side-gear,.plus-btn,.mdl,.plus-grid>button,.side-nav>button:not(.on),.pj-add,.btn:not(.primary),.ac2-pill:not(.solid),.gg-btn,.gg-ic,
+.pill,.seg,.settings-page .seg,.cn-ic,.mc-ic,.file-chips .fc-ic,.pop-wrap>.icon-btn{
+  background:var(--gl)!important;box-shadow:var(--gl-rim)!important;border-color:transparent!important}
+.plus-btn.on,.mdl.on,.settings-page .set-nav .set-group>button.on,.settings-page .set-nav .set-me.on{
+  background:var(--gl-strong)!important;box-shadow:var(--gl-rim)!important}
+
+.side-nav>button.on{box-shadow:var(--gl-rim)!important}
+.side-nav>.proj .proj-head{background:transparent!important;box-shadow:none!important}
+
+/* the solid (main action) buttons keep their colour and get a glossy edge */
+.side-new,.pv-mono,.act,.btn.primary,.settings-page .btn.primary,.ac2-pill.solid,.gg-add-btn,.ap-done,.ac-btn,.settings-page .set-ic,.gb-send{
+  box-shadow:var(--gl-solid-rim)!important}
+.switch{box-shadow:var(--gl-rim)}
+.switch>span{box-shadow:var(--gl-solid-rim)}
+
+/* floating things really blur what is behind them */
+.cmp,.glass-btn,.tbp,.pop,.isl,.menu-pop,.vw-modal,.zx-tools{
+  -webkit-backdrop-filter:var(--gl-blur);backdrop-filter:var(--gl-blur)}
+.cmp{background:var(--gl)!important;box-shadow:var(--gl-rim)!important;border-color:transparent!important}
+.pop,.isl,.menu-pop,.vw-modal{background:var(--gl-menu)!important;box-shadow:var(--gl-rim)!important;border-color:transparent!important}
+.zx-tools{background:var(--gl-menu)!important;box-shadow:var(--gl-rim)}
+.sidebar .side-nav>button:not(.on),.sidebar.open .side-nav>button:not(.on){background:var(--gl)!important;box-shadow:var(--gl-rim)!important}
+.sidebar .side-nav .pop-wrap>button:not(.on):not(.proj-head){background:var(--gl)!important;box-shadow:var(--gl-rim)!important}
+.sidebar .side-nav>button:not(.on):after,.sidebar .side-nav .pop-wrap>button:not(.on):not(.proj-head):after{background:var(--gl)!important;box-shadow:var(--gl-rim)!important}
+@media(max-width:860px){.sidebar.open .side-nav>button:not(.on),.sidebar.open .side-nav .pop-wrap>button:not(.on):not(.proj-head){background:transparent!important;box-shadow:none!important}}

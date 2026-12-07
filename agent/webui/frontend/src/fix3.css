@@ -1,0 +1,20 @@
+/* ---- fix3: composer / "Connect an API" box ---- */
+/* titan.css forces a filled, rounded background on every textarea inside Settings (!important),
+   which painted a lighter box inside the darker .grow-box and left a dark rim around it. */
+.settings-page .grow-box>textarea,
+.settings-page .grow-box>textarea:focus{background:transparent!important;border-radius:0!important;box-shadow:none!important;outline:0!important}
+.settings-page .grow-box>textarea.mono{font-size:13px;line-height:1.55}
+/* the page hides every native scrollbar (final.css); give the textareas a thin one so long text shows it */
+.grow-box>textarea{scrollbar-width:thin!important;scrollbar-color:color-mix(in srgb,var(--text) 30%,transparent) transparent;max-height:min(280px,46dvh);overscroll-behavior:contain}
+.grow-box>textarea::-webkit-scrollbar{width:6px;height:6px}
+.grow-box>textarea::-webkit-scrollbar-thumb{background:color-mix(in srgb,var(--text) 30%,transparent);border-radius:6px}
+.grow-box>textarea::-webkit-scrollbar-track{background:transparent}
+/* send button: fade + grow in together with the bar instead of popping in */
+.gb-send{opacity:0;transition:transform .42s var(--ease,ease),opacity .26s ease .06s}
+.grow-box.has .gb-send{opacity:1}
+.grow-box.has .gb-send:disabled{opacity:.5}
+.grow-box .gb-bar{overflow:hidden}
+
+/* ---- section button -> page (see extras.js) ---- */
+.ps-box{position:fixed;z-index:9500;overflow:hidden;pointer-events:none}
+.settings-page[data-ps-still] .set-content,.settings-page[data-ps-still] .set-content>*,.settings-page[data-ps-still] .set-me,.settings-page[data-ps-still] .set-group>button{animation:none!important}
