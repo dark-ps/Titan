@@ -500,14 +500,15 @@ class Run:
      "name resolution","getaddrinfo failed",
      "temporary failure in name resolution",
      "network is unreachable","no route to host",
-     "remote end closed connection","connection pool",
-     "sslerror","ssl error","connecttimeout",
+     "remote end closed connection","connection pool","proxyerror",
+     "network error","offline","max retries","remoteprotocolerror",
+     "chunkedencodingerror","broken pipe","sslerror","ssl error","connecttimeout",
      "connect timeout","readtimeout","read timeout",
      "timed out","timeout","dns"
     )
     if any(x in low for x in connection_errors):
      raise RuntimeError(
-      "do you have an internet connection?"
+      "wifi connection?"
      ) from e
     raise
    self.emit("close")
