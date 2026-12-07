@@ -490,11 +490,27 @@ class Run:
    except Stopped:
     raise
    except Exception as e:
-    net_err+=1
-    if net_err<3 and not _QUOTA.search(str(e))and _TRANSIENT.search(str(e)):
-     self.emit("note",d=f"\n(Lost the model connection, retrying {net_err}/2)");self.emit("close");continue
-    raise RuntimeError(str(e)or type(e).__name__)
-   net_err=0;self.emit("close")
+    err=str(e).strip()or type(e).__name__
+    low=(type(e).__name__+" "+err).lower()
+    connection_errors=(
+     "connectionerror","connection error",
+     "connecterror","connect error",
+     "connection refused","connection reset",
+     "connection aborted","failed to establish a new connection",
+     "name resolution","getaddrinfo failed",
+     "temporary failure in name resolution",
+     "network is unreachable","no route to host",
+     "remote end closed connection","connection pool",
+     "sslerror","ssl error","connecttimeout",
+     "connect timeout","readtimeout","read timeout",
+     "timed out","timeout","dns"
+    )
+    if any(x in low for x in connection_errors):
+     raise RuntimeError(
+      "do you have an internet connection?"
+     ) from e
+    raise
+   self.emit("close")
    if self.stop_ev.is_set():
     raise Stopped()
    ng,fin,think,prog,ask=D.пп(raw);secs=split_sections(raw)
