@@ -53,7 +53,7 @@ The recordings below show the bundled Titan web interface at two screen sizes. K
 
 Titan is a Python application with a local web server and a browser-based user interface. You open it in a desktop or mobile browser, configure a model provider or local model, and interact with the agent through chats. The agent can inspect and work with files in a selected project workspace, invoke its available tools, report progress, and return the result in the same conversation.
 
-Titan is not just a static chat page. Its interface includes project navigation, chat history, model and effort selection, tool and skill controls, MCP server management, a workspace file panel, provider configuration, appearance options, account settings, and project-maintenance utilities.
+Titan is not just a static chat page. Its Web UI combines project and conversation navigation, a live agent workspace, model/provider configuration, per-chat controls, MCP management, editable skills and tools, workspace file previews, long-term Memory, profile and appearance settings, response Feedback, and project-maintenance utilities.
 
 The compiled front end is included in `webui/static/`; Node.js is therefore not required simply to run the packaged interface. Node.js is only needed when rebuilding the front end or when an MCP server specifically relies on `npx`.
 
@@ -69,7 +69,8 @@ The compiled front end is included in `webui/static/`; Node.js is therefore not 
 | Local models | GGUF model catalogue, download management and runtime tuning through environment configuration |
 | Agent extensions | Built-in Python tools, editable custom tools, reusable skills and MCP servers |
 | Project safety | Per-chat approval controls, Time Machine snapshots, Secret Sweep, Project X-ray and encrypted exports |
-| Interface | Responsive desktop/mobile layouts, light/dark/system themes, Lottie/TGS animations and multilingual UI |
+| Interface | Responsive PC/mobile/TV layouts, light/dark/system themes, optional Ui Glass styling, multilingual UI, profile and Memory settings, and Lottie/TGS animations |
+| Response feedback | Per-reply thumbs-up/down, reason tags and optional comments sent to the configured external Feedback service |
 
 ---
 
@@ -95,123 +96,121 @@ The actual actions available in a chat depend on the active model, its tool-call
 
 ### Main application layout
 
-The primary application view is organized around three areas:
+The application is organized around three connected areas:
 
-1. **Navigation sidebar** — Titan identity, new-chat control, chat navigation, Projects, Archived chats, chat search and the Settings entry point.
-2. **Conversation area** — welcome state or message thread, current chat title, model selector, composer, attachment controls and message actions.
-3. **Workspace panel** — a contextual panel for the active project's files and previews. It can be opened independently of the conversation.
+1. **Navigation sidebar** — Titan identity, New chat, the chat list, project navigation, Archived chats, chat search and the Settings entry point. Chat lists can be organized into Starred and Recent groups.
+2. **Conversation area** — the welcome view or active message thread, current chat title, model and effort controls, composer, attachment actions and response actions.
+3. **Workspace panel** — a separate view of the selected project's file tree, file details and previews. It can be opened or hidden without leaving the conversation.
 
-The sidebar can be expanded or collapsed. On smaller screens it becomes a mobile navigation drawer with a compact top bar. The workspace panel and settings use responsive layouts appropriate to the available viewport.
+The sidebar can be collapsed on desktop and becomes a navigation drawer on narrow/touch layouts. The workspace and settings panels adapt to the available screen size. The front end detects PC, touch and TV-style environments and adjusts navigation and controls accordingly.
 
 ### Navigation and conversation history
 
-- Start a new conversation from **New chat**.
-- Browse current chats from **Chats** and older conversations from **Archived**.
-- Filter the chat list using **Search chats**.
-- Use a chat's context menu to star/unstar it, rename it, export it as Markdown, archive/unarchive it or delete it.
-- Chats can be associated with a project, so conversations and the corresponding workspace can be organized together.
+- Start a conversation with **New chat** and browse active or **Archived** conversations.
+- Search the chat list and browse Starred and Recent groups.
+- Use a chat's menu to star/unstar it, rename it, export the conversation as Markdown, archive/unarchive it or delete it.
+- Associate chats with projects and switch between project workspaces using the Projects navigation and project switcher.
+- Project navigation includes project search and access to the current project's files.
+- The account area opens the profile/settings experience. The profile view supports a display name, a custom avatar image or generated avatar, password changes and logout; the account email is displayed as read-only.
 
-### Settings sections
+### Settings and appearance
 
-The Settings interface contains the following main sections:
+The main Settings sections in the supplied front end are:
 
 | Section | What it controls |
 |---|---|
-| **Profile** | Display name, account email, avatar/profile image and password change |
-| **General** | Default model, automatic approval for new chats, extended thinking, default effort and system/engine status |
-| **Models & APIs** | Provider connections, API keys, model discovery/synchronization, default model, local GGUF models and API Builder |
-| **MCP** | Ready-made MCP catalogue, custom MCP servers, connection status and server configuration |
-| **Skills** | Browse, search, create, edit and remove skills; generate a skill from a natural-language description |
-| **Tools** | Browse, search, create, edit and remove custom Python tool files |
-| **Environment** | Manage environment variables and tokens, with secret values masked in the UI |
-| **Shortcuts / Remote** | Custom keyboard shortcuts and input mappings for supported remote/TV navigation |
+| **Profile** | Display name, avatar, read-only account email, password change and logout |
+| **General** | Default model, new-chat Auto-approve and Extended thinking defaults, default effort (Low/Medium/High), system overview/checks, engine warm-up and the Ui Glass toggle |
+| **Models & APIs** | Provider presets and custom connections, API keys, model synchronization/testing, default model, local GGUF downloads and API Builder |
+| **MCP** | Ready-made and custom MCP servers, connection status, server identity and discovered tool counts |
+| **Skills** | Search, create, edit, generate and delete reusable agent instructions |
+| **Tools** | Search, create, edit, generate and delete custom Python tool modules |
+| **Environment** | View, set and remove environment values; secret values are masked in the interface |
+| **Memory** | Enable/disable long-term memory and add, edit or delete saved items |
+| **Shortcuts / Remote** | Editable desktop shortcuts or TV remote-button mappings, according to detected device mode |
 
-The available shortcut section depends on the detected input mode. Touch-first layouts prioritize the mobile settings sheet and do not show every desktop-only shortcut option.
+Appearance controls are integrated into the Settings navigation/profile experience rather than exposed as a separate main tab. They provide Light, Dark and System color modes, a font choice between Titan's default fonts and the device's system font, and a searchable language picker. On touch-oriented layouts, settings are presented in a mobile sheet; desktop and TV layouts expose their corresponding navigation and shortcut controls.
 
----
+The Memory feature is database-backed and can hold up to 200 items. When enabled, the agent can save durable, non-sensitive details through its Memory tool; users can review, edit and delete saved entries or turn Memory off. Each memory text is limited to 500 characters and each topic to 60 characters. The memory validator rejects text that appears to contain passwords, API keys, secrets or tokens; Memory should not be used as a credential store.
 
 ## Chat and agent controls
 
 ### Message composer
 
-The composer is the main entry point for user instructions. The visible controls include:
+The composer is the main entry point for instructions and attachments. Depending on the current device and browser, it supports:
 
-- A multiline message field.
-- An attachment/add menu for bringing files or other supported inputs into a conversation.
-- A model selector showing the active model.
-- A microphone control for voice input when supported by the browser/device.
-- A send control that changes to a stop control while the agent is running.
-- Model mode, effort, extended-thinking, skill and MCP selections where available in the current UI state.
+- Multiline text entry (maximum message length: 40,000 characters) with a configurable send/newline shortcut.
+- File and image selection, drag-and-drop, clipboard file pasting and camera capture where the browser grants camera access.
+- Multiple attachments (up to 12 per request). The server rejects empty files and individual uploads larger than **4.5 MB**; executable formats such as `.exe`, `.dll`, `.msi`, `.scr`, `.com`, `.bat`, `.cmd`, `.vbs`, `.jar` and `.apk` are blocked by the client.
+- A preview/removal flow for pending attachments. Large pasted text (over 2,500 characters or 40 lines) is represented as a local pasted-text attachment preview instead of being inserted as a very long composer value.
+- Browser speech-to-text through the native Speech Recognition API when the browser supports it. This is voice input/transcription, not an audio-generation feature; browser support and a secure context (HTTPS or localhost) are required.
 
-The composer supports multiline entry and a configurable send-key behavior. Depending on the shortcut preference, Enter or Ctrl+Enter sends the message while the other key combination inserts a new line.
+The model menu groups models by provider. Depending on the selected model, it can expose model-specific effort levels. **Extended thinking** is a separate on/off control. The composer menu also provides access to camera/photos/files, per-chat Skills and Auto-approve controls, a thinking toggle and an MCP status/quick view. New-chat defaults are configurable in General settings, while settings for an existing chat are stored with that chat.
+
+When an agent run is active, the composer changes to an **Add to the task** workflow. A user can send a steering instruction to the active task, queue follow-up text, choose to send it immediately where offered, or stop the run.
 
 ### Streaming and activity display
 
-Titan's web server exposes a streaming event endpoint for agent runs. The interface can display activity as the run proceeds, including:
+Agent runs stream their activity into the active conversation. The UI can present:
 
-- Thinking/progress blocks.
-- Tool cards with the tool name, purpose and supplied arguments.
-- Tool output and success/failure status.
-- Expandable activity details.
-- Source links and citations returned by the agent.
-- Follow-up prompts or approval requests when the run needs user input.
+- Thinking/progress and step/activity blocks, with collapsible details.
+- Tool cards showing the tool name, arguments, output, status and duration.
+- Approval requests and questions that need a user decision or answer.
+- Source links/citations and a sources panel when the run returns them.
+- Files created or changed by the run, with file actions such as opening, copying or downloading where supported.
+- Run status, token estimates and error/connection status.
 
-The user can stop an active run. When the run supports it, an additional message can be sent to steer the current task without starting a separate conversation. Previous user messages can be edited and the assistant response can be regenerated.
+Users can stop a run. They can also send instructions while a run is in progress where the agent's run state supports steering. Editing a previous user message truncates the later portion of that conversation before resubmitting; the latest assistant response can be regenerated or retried.
 
 ### Tool approvals
 
-Operations that require permission can pause and present an approval decision. The user can approve or deny the requested operation, and supported prompts can request additional input. A per-chat **Auto-approve** setting is available; the General settings page can set the default for new chats. Enable automatic approval only when the actions and workspace are trusted.
+Operations that require permission can pause and present an approval card. The user can deny, allow once or use the available **Always allow** option for supported actions. A per-chat **Auto-approve** setting can run commands without asking; General settings controls its default for new chats. Automatic approval should only be enabled for trusted models, tools and workspaces.
 
-### Response rendering
+### Response rendering and actions
 
-The chat interface supports formatted Markdown, code blocks with language-aware syntax highlighting, copy controls, code download, tool activity summaries and source lists. Conversation export is available as Markdown from the chat list's context menu.
+Assistant replies support formatted Markdown, syntax-highlighted code blocks, copy actions, citations/sources, expandable activity details and file-result cards. Normal assistant messages also show a Feedback control (see below). Chat menus provide Markdown export independently of individual message actions.
 
----
+### Feedback on assistant replies
+
+The supplied Web UI adds thumbs-up and thumbs-down controls beneath normal assistant replies. Failed/error messages are excluded. Selecting a rating opens a small feedback panel:
+
+- Positive reasons: **Accurate**, **Helpful**, **Clear and well written**, and **Followed my instructions**.
+- Negative reasons: **Inaccurate**, **Not helpful**, **Didn't follow instructions**, **Too long**, and **Bug or broken output**.
+- An optional free-text comment (maximum 1,500 characters) can be submitted with the selected reasons.
+
+A successful submission displays a confirmation and records a per-reply marker in the browser's local storage to prevent duplicate submissions from that browser. A failed submission can be retried. **Feedback is sent to an external service, not stored by a local Titan feedback API.** By default, `feedback.js` posts to `http(s)://dark.ps:9102/feedback/Titan` (HTTP or HTTPS follows the page's scheme); the page can override the target using `window.PS_FEEDBACK_URL`. The submitted payload includes the rating, selected reasons, optional comment, model name, chat ID, interface language and an excerpt of the assistant reply (up to 600 characters). Use the feedback controls only when you are comfortable sending that information to the configured service.
 
 ## Projects and workspace
 
 ### Projects
 
-A project groups a workspace folder and its related chats. From the Projects navigation area, users can:
-
-- Create a project.
-- Switch the active project.
-- Rename a project.
-- Delete a project, with the available file-removal choice.
-- Keep multiple project contexts separate while using the same Titan interface.
-
-Chats can be assigned to a project. The workspace panel follows the selected project and shows the files in that project folder.
+A project groups a workspace folder with its related conversations. The Projects navigation and switcher support creating, selecting, searching, renaming and deleting projects. Chats can be assigned to a project, and the workspace panel follows the selected project. Project deletion uses a confirmation flow and can remove the associated project files; review that choice before confirming.
 
 ### Workspace file panel
 
-The workspace panel provides a view of the active project's files. Its functions include:
+The workspace panel is a file-management and inspection surface for the active project. It supports:
 
-- Browse a nested file/folder tree.
-- Search the visible workspace listing.
-- Open files to inspect their contents.
-- Preview Markdown and text files, syntax-highlight source code and display supported images.
-- Show file metadata for files that cannot be previewed as ordinary text.
-- Refresh the file listing.
-- Download a selected file.
-- Delete a selected file after the relevant confirmation flow.
-- Import files into the workspace through the upload endpoint.
+- Browsing a nested file/folder tree, searching the visible listing and refreshing it.
+- Opening supported text, Markdown and source-code files; code previews include line numbers and syntax formatting.
+- Previewing images and showing basic metadata for files that cannot be rendered as text.
+- Copying file information/content, downloading, sharing or deleting selected files where supported by the current file view.
+- Uploading files into the workspace; project uploads are stored under the project's `uploads/` directory.
 
-The server validates workspace paths and keeps file operations within the selected workspace. The tree excludes common generated or dependency folders such as `.git`, `node_modules`, virtual environments, `__pycache__`, `.idea` and `.vscode`. The current server-side upload endpoint rejects empty files and files larger than **4.5 MB**.
+The server validates paths and confines file operations to the selected workspace. The listing excludes common generated/dependency folders such as `.git`, `node_modules`, `__pycache__`, `.venv`, `venv`, `.idea`, `.vscode` and `.darkps`. The current file tree is capped at 1,500 entries, text reads are capped at 400,000 bytes, and individual uploaded files are capped at **4.5 MB**. The HTTP request body limit is **8 MB**.
 
-The file panel is an inspection and management surface, not a replacement for a full desktop IDE. The agent's ability to make changes depends on its available tools and the permissions granted during the run.
-
----
+The panel is not a full desktop IDE. The agent's ability to inspect or change files also depends on the tools, runtime and approval settings available to the active chat.
 
 ## Models and API providers
 
-Titan separates the model list from the provider implementation. The project includes a model registry in `model.py`, while provider adapters live in `api/` and managed configuration is stored by the Web UI.
+Titan separates the model list from provider implementations. The project includes a model registry in `model.py`, while the Web UI provides the screens for connecting providers, refreshing models and choosing a default.
 
 ### Provider types
 
-The provider screen includes presets for:
+The Web UI's built-in provider presets include:
 
 | Provider | API style / endpoint type |
 |---|---|
+| FanuonAI | FanuonAI API (`https://api.halagpt.ps/v1`) |
 | OpenAI | OpenAI-compatible API |
 | OpenRouter | OpenAI-compatible API |
 | Groq | OpenAI-compatible API |
@@ -223,15 +222,17 @@ The provider screen includes presets for:
 | Anthropic | Anthropic Messages API |
 | Ollama (local) | Local OpenAI-compatible endpoint |
 | LM Studio (local) | Local OpenAI-compatible endpoint |
-| Custom | User-supplied OpenAI- or Anthropic-style API URL |
+| Custom | User-supplied OpenAI-compatible or Anthropic-style API URL |
 
-For an API-backed provider, users can enter the API key and endpoint, connect it, test a model where supported and synchronize the provider's available model list. A provider can be edited or removed. A model can be selected as the default model.
+The provider interface displays connected providers and their registered models. Users can add a preset or custom provider, enter an endpoint and key where required, edit a key, refresh/synchronize available models, test a model, mark a default model or remove a provider and its associated model entries. API key values are masked in the interface. The Custom provider can use a supported OpenAI-style or Anthropic-style API format.
 
 The current `model.py` registry includes `glm-4.7-flash` and `glm-5.2` through the bundled `Cloudflare` provider adapter. The default model variable is `м` in `model.py`; the Web UI updates that value when a new default is selected.
 
 ### Local GGUF models
 
-Titan has a local-model catalogue and download controls for GGUF models. The catalogue in the supplied source includes these entries:
+The Models & APIs screen includes controls for browsing a Hugging Face model repository, listing available files, starting a GGUF download, tracking download progress and removing a downloaded model from the local registry (with the available file-removal choice). Downloaded files are stored in the local model cache and can then appear as local choices when supported by the configured runtime.
+
+The catalogue in the supplied source includes these entries:
 
 - `iceAI` — `bartowski/darkps_ice-AI-GGUF`
 - `deepseek-v4-flash` — `ivanfioravanti/deepseek-v4-gguf`
@@ -239,21 +240,19 @@ Titan has a local-model catalogue and download controls for GGUF models. The cat
 - `DeepSeek-r1` — `lmstudio-community/DeepSeek-R1-Distill-Qwen-32B-GGUF`
 - `DeepSeek-v3` — `gghfez/DeepSeek-V3-0324-Opus3-Styletune-GGUF`
 
-These entries identify downloadable model repositories; the model weights are **not bundled** in this source archive. A model must be downloaded and supported by the available local inference runtime before it can be used. Local inference availability also depends on the host's hardware and installed dependencies.
+These entries identify downloadable model repositories; model weights are **not bundled** in this source archive. A model must be downloaded and supported by the available local inference runtime before it can be used. Local inference also depends on the host's hardware and installed dependencies.
 
 ### API Builder
 
-The Models & APIs page includes an API Builder workflow. It accepts a `curl` request and optional notes, uses the selected agent/model to analyze the request, and can generate/register a provider adapter and model entries. Review generated provider code and credentials before using it.
+The Models & APIs page includes an API Builder workflow. It accepts a `curl` request and optional notes, starts a guided agent workflow to inspect/test the request and can generate a provider adapter and model-registration entries. The generated provider/module and registration details are validated by the workflow, but generated code and credentials should still be reviewed before use.
 
 ### Modalities
 
-Model capabilities are represented as modalities. The application can associate supported modalities with a model/provider. MCP content adapters can make certain image, audio or video material available to text-only models by saving media as assets and providing a textual description or reference. This does not mean every configured model natively understands every media format.
-
----
+Model capabilities can be represented as image, audio and video modalities in the model settings. The interface can expose modality controls per model. MCP content adapters may make some media available to a text-only model by saving an asset and passing a textual description/reference; this does not make every model natively multimodal.
 
 ## MCP integrations
 
-Titan includes a Model Context Protocol (MCP) manager. It can add servers from the built-in catalogue or accept a custom server definition. Once a server is connected and ready, its tools are made available to the agent.
+The Web UI includes a Model Context Protocol (MCP) manager. It can add servers from the built-in catalogue or accept a custom server definition. Once connected and ready, the server's discovered tools can be offered to the agent. The interface reports live connection state and the number of tools discovered; a quick MCP view is also available from the chat controls.
 
 ### Included catalogue
 
@@ -272,20 +271,18 @@ The supplied MCP catalogue contains these ready-made entries:
 | Sequential Thinking | Structured step-by-step thinking support | Node.js / `npx` |
 | Context7 Docs | Retrieve current library/framework documentation | Node.js / `npx` |
 
-Catalogue entries may be unavailable on a host until the required runtime is installed. Entries requiring credentials must be configured before their external service can be used.
+Catalogue entries may be unavailable until the required runtime is installed. Entries that require credentials must be configured before their external service can be used.
 
 ### Custom MCP servers
 
 The MCP settings page supports:
 
-- **stdio** servers using a local command, arguments and environment variables.
-- **HTTP / SSE** servers using a URL and request headers.
+- **stdio** servers configured with a local command, arguments and environment variables.
+- **HTTP-based** servers configured with a URL and request headers, including the supported streamable HTTP flow and legacy SSE fallback.
 - Editing and deleting saved definitions.
-- Live connection status, reported server identity and discovered tool counts.
+- Live connection state, reported server identity, discovered tool counts and server errors.
 
-MCP servers are external processes or services. Installing or adding a server does not guarantee that it will start successfully; its command, runtime, network access, URL and secrets must all be valid.
-
----
+The manager initializes MCP sessions, discovers tool definitions and adapts tool results for the agent. MCP servers are external processes or services. Adding a server does not guarantee that it will start; its command, runtime, dependencies, network access, URL and credentials must all be valid.
 
 ## Built-in tools
 
@@ -322,56 +319,39 @@ The `services/` package provides helper logic used by the agent, including code 
 
 ### Skills
 
-Skills are reusable instruction sets that help the agent approach recurring types of work. Titan can:
+Skills are reusable instruction sets that help the agent approach recurring types of work. The Web UI Skills editor supports searching/listing, opening, creating, editing, generating and deleting skills. The Generate workflow can create a draft from a natural-language description using the selected/default model. Skills can be selected for an individual chat through the chat controls.
 
-- List and search available skills.
-- Open a skill to inspect its contents.
-- Create, edit, save and delete custom skills.
-- Generate a skill from a natural-language description through the agent/model workflow.
-- Select skills for a chat when the interface offers the skill selector.
-
-The built-in skill directory is `ps/prompts/skills/`; Web UI-managed skills are persisted in the application's protected data store.
+The built-in skill directory is `ps/prompts/skills/`; Web UI-managed custom skills are persisted in the application's data store.
 
 ### Tools
 
-Tools are executable Python modules. The Tools settings page lists available tool files and supports viewing, creating, editing, saving and deleting custom tools managed through the Web UI. The tool loader discovers modules under `interpreter/` and exposes their documented public functions to the agent.
+Tools are executable Python modules. The Web UI Tools editor supports searching/listing available tool files, opening, creating, editing, generating and deleting custom tools. The Generate workflow can draft a tool from a natural-language description. The save/editor workflow performs syntax-oriented validation and can surface warnings, but it cannot guarantee that every import, dependency, credential or runtime requirement will be available when the tool runs.
 
-Custom Python tool files should include clear usage documentation and callable public functions. Syntax errors are surfaced by the editor/save workflow. A tool can only be used successfully when its imports, dependencies, credentials and execution environment are available.
-
----
+The tool loader discovers modules under `interpreter/` and exposes their documented public functions to the agent. Custom Python tool files should include clear usage documentation, validate external inputs and avoid exposing destructive behavior without a suitable approval boundary.
 
 ## Project maintenance features
 
-Titan includes four project-maintenance utilities. They may appear as feature cards in the application when the rotating feature selector presents them.
+The Web UI includes four project-maintenance utilities. The feature selector may surface these as cards in the application; they are not necessarily displayed on every visit.
 
 ### Time Machine
 
-- Creates a ZIP snapshot of the selected workspace.
-- Lists previous snapshots with time, size and file count.
-- Restores a selected snapshot into the workspace.
-- Automatically creates a safety snapshot before restoring, so the pre-restore state can be recovered.
+- Creates ZIP snapshots of the selected workspace.
+- Lists snapshots with timestamp, size and file count.
+- Restores a selected snapshot into the workspace and automatically creates a safety snapshot immediately before restoring.
 - Skips symlinks and common generated/dependency folders.
-- Current implementation limits: files larger than 25 MB are skipped, a snapshot has a 400 MB aggregate workspace limit, and up to 20 snapshots are retained per workspace.
+- Current limits: individual files larger than 25 MB are skipped, a workspace snapshot has a 400 MB aggregate limit, and up to 20 snapshots are retained per workspace.
 
 ### Secret Sweep
 
-Scans project files for likely credentials and sensitive-file patterns, such as environment files, private-key filenames and token-like strings. Results identify the file and line where applicable and mask matched text in previews. This is a detection aid, not a guarantee that every secret will be found; rotate exposed credentials and remove them from repository history when necessary.
+Scans workspace files for likely credential patterns and sensitive filenames such as `.env`, private-key files, `.pem`, `.p12`, `credentials` and token-like strings. Results identify a file and line where applicable and mask the matched value in the preview. The current scan examines at most 6,000 files, skips text files larger than 1.5 MB, ignores very long lines and returns at most 300 findings. This is a detection aid, not a guarantee that every secret will be found; rotate exposed credentials and remove them from repository history when necessary.
 
 ### Project X-ray
 
-Produces a quick project profile containing:
-
-- File count and total bytes.
-- Approximate line counts for supported text files.
-- File-extension/language distribution.
-- TODO, FIXME, HACK and XXX marker counts.
-- Largest files in the workspace.
+Produces a quick project profile containing file count, total bytes, approximate line counts for supported text files, TODO/FIXME/HACK/XXX marker counts, file-extension statistics (up to the eight most significant entries) and the five largest files.
 
 ### Encrypted Backup
 
-Creates a passphrase-protected backup export. The current backup payload includes chat records, project names and saved skills. A passphrase of at least eight characters is required. The backup is encrypted; it is not the same thing as a Time Machine project snapshot or the automatic database backup.
-
----
+Creates a passphrase-protected `.ptbk` export. A passphrase of at least eight characters is required. The current payload includes active and archived chat records, project names and saved skills. It does **not** include a full copy of project workspace files, provider credentials, environment secrets or downloaded model weights; use Time Machine or a separate secure backup process for workspace files. The master key is not bundled into this export.
 
 ## Languages, appearance and accessibility
 
@@ -379,27 +359,23 @@ Creates a passphrase-protected backup export. The current backup payload include
 
 The supplied source contains **23 language files**:
 
-`af`, `ar`, `ca`, `da`, `de`, `en`, `es`, `es-419`, `fa`, `fi`, `fil`, `fr`, `id`, `it`, `ms`, `nb`, `nl`, `pt-BR`, `pt-PT`, `sq`, `sv`, `sw`, `ur`.
+`af`, `ar`, `ca`, `da`, `de`, `en`, `es-419`, `es`, `fa`, `fi`, `fil`, `fr`, `id`, `it`, `ms`, `nb`, `nl`, `pt-BR`, `pt-PT`, `sq`, `sv`, `sw`, `ur`.
 
-Arabic (`ar`), Persian (`fa`) and Urdu (`ur`) include right-to-left direction metadata. Language selection is discovered from JSON files in `webui/frontend/src/i18/` at build time and served by the web UI.
+Arabic (`ar`), Persian (`fa`) and Urdu (`ur`) include right-to-left direction metadata. The language picker is searchable and loads the matching localization data from `webui/frontend/src/i18/`. The feedback panel also attempts to load translated labels for the selected interface language.
 
 ### Appearance
 
 The appearance controls include:
 
-- Light theme.
-- Dark theme.
-- System theme preference.
-- Font style selection.
-- Layout/font options tuned for phone, computer and TV-sized displays where exposed by the interface.
+- Light, Dark and System color modes.
+- A font choice between Titan's default bundled font set and the detected device/system font (computer, phone or TV context).
+- The optional **Ui Glass** styling toggle in General settings, backed by the separately bundled Glass stylesheet and extras script.
 
 Theme changes can use a circular reveal transition around the selected theme control. The interface also uses animated panel transitions, navigation morphs and motion effects, while respecting the operating system's `prefers-reduced-motion` setting.
 
-### Responsive layouts
+### Responsive layouts and device modes
 
-The CSS and front-end logic adapt the interface for mobile, tablet and desktop widths, with key responsive thresholds around 700 px and 860 px. Touch-oriented controls, a mobile navigation drawer, reduced-width settings sheets and desktop sidebars/workspace panels are part of the same web application.
-
-The interface also includes a TV/remote input mode with a dedicated remote shortcut set; directional navigation and an OK/select action are used for remote-style navigation. Actual behavior depends on the browser and the input device exposed to it.
+The front end detects PC, touch-oriented and TV/remote environments. Mobile/touch layouts use a navigation drawer and settings sheet; desktop layouts use sidebar and workspace panels; TV mode exposes remote-button mapping and remote-friendly focus navigation. Actual remote behavior depends on the browser and input device.
 
 ### Motion assets
 
@@ -413,14 +389,14 @@ The project ships ten TGS/Lottie animation assets under `webui/static/animations
 
 These supply animated visual states for the welcome experience, loading, thinking and activity/step presentation. Assets are selected to match the current theme. Motion-reduction preferences are respected by the interface.
 
----
-
 ## Keyboard shortcuts
 
-The desktop shortcut page allows users to customize key combinations, resolve collisions by swapping assignments and restore defaults. The shipped defaults include:
+The desktop shortcut page allows users to customize key combinations, resolve collisions by swapping assignments and restore defaults. `Mod` means **Ctrl** on Windows/Linux and **Command (⌘)** on macOS. The shipped desktop defaults include:
 
 | Action | Default shortcut |
 |---|---|
+| Send message | `Enter` |
+| Insert new line | `Shift + Enter` |
 | New chat | `Ctrl + Shift + O` |
 | Toggle sidebar | `Ctrl + B` |
 | Focus message composer | `Ctrl + /` |
@@ -437,9 +413,7 @@ The desktop shortcut page allows users to customize key combinations, resolve co
 | Open Settings | `Ctrl + ,` |
 | Open shortcuts | `Ctrl + Shift + /` |
 
-The send/newline key behavior can also be configured. Browser/OS shortcuts may take precedence over application shortcuts.
-
----
+Users can change the send/newline behavior so `Ctrl/Command + Enter` sends and `Enter` inserts a newline. Browser/OS shortcuts may take precedence over application shortcuts. TV mode has a separate remote mapping; its shipped defaults map Red to New chat, Green to the sidebar, Yellow to the composer and Blue to Stop. Directional keys and OK/select remain reserved for screen navigation.
 
 ## Security and data storage
 
@@ -468,6 +442,8 @@ Runtime data is stored under `core/Auth/` by default:
 Provider credentials and environment values managed through the UI are stored through the encrypted vault rather than written as ordinary plaintext configuration values. The vault uses authenticated encryption (AES-GCM through `cryptography` or the available OpenSSL library). On POSIX systems, private database/key paths are created with restrictive permissions where supported.
 
 Automatic database backups are created on a daily cadence and the database backup folder rotates older copies. The master key is not included in encrypted chat/project exports; protect `master.key` separately and never publish or commit the `core/Auth/` directory.
+
+The Web UI's **Memory** entries are stored in the application database and can be viewed, edited, deleted or disabled in Settings. The memory input validator rejects content that appears to contain passwords, API keys, secrets or tokens. The separate **Feedback** widget is not stored in this database: it sends the reply rating, selected reasons, optional comment, model, chat ID, language and a short assistant-reply excerpt to the configured external Feedback endpoint. The browser stores only a local per-reply marker after a successful submission.
 
 ### Network exposure
 
@@ -514,13 +490,15 @@ To stop the application, interrupt the running Python process (for example, `Ctr
 
 ### Rebuild the front end (optional)
 
-The compiled front end is already included. Only use this workflow when changing the React source:
+The compiled front end is already included in `webui/static/`, so Node.js/npm is not needed just to run the supplied UI. A normal source rebuild uses:
 
 ```bash
 cd webui/frontend
 npm install
 npm run build
 ```
+
+**Source snapshot caveat:** in this supplied archive, `frontend/src/App.jsx` imports `./Viewer` and `./lib/back`, but neither corresponding source module is present under `frontend/src/`. The prebuilt static assets are included; however, this exact source snapshot is incomplete for a fresh React rebuild until those modules are restored.
 
 ---
 
@@ -555,7 +533,7 @@ The default model is declared by `м` in `model.py`. The Web UI's model selectio
 
 ### Front-end stack
 
-The front end is a React application under `webui/frontend/`. Its source includes the application view, settings, appearance components, localization files and build tooling. A compiled production bundle and static assets are shipped under `webui/static/`.
+The front end is a React application under `webui/frontend/`, with the main chat application, Settings, Appearance, localization JSON, UI utility modules and layered CSS. `frontend/build.mjs` bundles the React source and CSS. The production assets are shipped under `webui/static/` as `app.js`, `app.css`, `app-glass.css`, `extras.js`, fonts, logo and animations. The independent Feedback widget is shipped as `feedback.js` plus `feedback.css` and is loaded by the server shell alongside the main bundle.
 
 ### Server and agent architecture
 
@@ -565,8 +543,11 @@ The front end is a React application under `webui/frontend/`. Its source include
 - `webui/chats.py` manages chats, projects, workspace trees and safe file operations.
 - `webui/store.py` manages provider/model configuration, skills, tools, local models and environment entries.
 - `webui/mcp.py` manages MCP transports, server sessions, tool discovery and result adaptation.
-- `webui/features.py` implements the project-maintenance utilities.
+- `webui/features.py` implements Time Machine, Secret Sweep, Project X-ray and Encrypted Backup.
+- `webui/memory.py` implements user-managed long-term Memory and secret-pattern validation.
+- `webui/doctor.py` provides environment/installation checks.
 - `webui/database.py`, `webui/vault.py` and `webui/crypto.py` provide persistence and protected secret storage.
+- `webui/static/feedback.js` and `feedback.css` implement the reply-rating panel; the browser posts its data to the configured external Feedback service rather than a local `/api/feedback` route.
 - `interpreter/` contains dynamically discovered agent tools.
 - `ps/` contains the original Ps Agent core modules, prompts, skills and conversation support.
 - `services/` contains the supporting analysis, file, context and language utilities.
@@ -615,16 +596,33 @@ Titan/
 ├── scripts/                    # Runtime scripts
 ├── services/                   # Agent helper services
 └── webui/
-    ├── frontend/               # React source and localization files
-    ├── static/                 # Compiled UI, CSS, fonts and animations
-    ├── server.py               # HTTP server and API routes
-    ├── engine.py               # Agent run orchestration
+    ├── frontend/
+    │   ├── src/                # React app, Settings, Appearance, libraries and CSS
+    │   ├── src/i18/            # 23 localization JSON files
+    │   ├── build.mjs            # Production JS/CSS build script
+    │   └── package.json        # Front-end build dependencies
+    ├── static/
+    │   ├── app.js              # Compiled React application
+    │   ├── app.css             # Main compiled stylesheet
+    │   ├── app-glass.css       # Optional Glass stylesheet
+    │   ├── extras.js           # Optional UI effects
+    │   ├── feedback.js         # Per-reply external Feedback widget
+    │   ├── feedback.css        # Feedback widget styles
+    │   ├── fonts/              # Bundled font files
+    │   ├── animations/         # TGS/Lottie motion assets
+    │   └── titan-logo.svg      # App icon/logo
+    ├── server.py               # HTTP server, auth gate, API and static assets
+    ├── engine.py               # Agent run orchestration and streaming
     ├── chats.py                # Chats, projects and workspace functions
     ├── store.py                # Provider/model/tool/skill configuration
+    ├── backends.py             # Provider backend implementations
+    ├── builder.py              # API Builder workflow
     ├── mcp.py                  # MCP server manager
-    ├── features.py              # Snapshot, scan, X-ray and backup tools
+    ├── memory.py               # Long-term Memory functions
+    ├── features.py             # Snapshot, scan, X-ray and backup tools
     ├── database.py              # SQLite persistence
     ├── vault.py                 # Encrypted secret vault
+    ├── auth.py                  # Account and session handling
     └── LICENSE                  # Web UI license
 ```
 
