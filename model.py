@@ -97,10 +97,6 @@ def чвт(имя: str) -> bool:
 
 # - By: T.me/sii_3
 
-
-# --- Dashboard (webui) ---------------------------------------------------
-# Models added from the dashboard are stored in the protected webui SQLite database
-# and merged into the lists above every time the agent starts.
 try:
     from webui.store import apply_saved as _apply_saved
     _apply_saved(globals())
