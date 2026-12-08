@@ -10,15 +10,12 @@ from dataclasses import dataclass, field
 # вот так их и нужно добавлять шлюха:
 #  ↘
 #    ↘
-    # ('gpt-6-astra', 'gpt'), # - gpt.py
-    
     ('qwen7b', 'Test')
     
    # ('large-07', 'FanuonAI'), # - FanuonAI.py
    # ('prime-07', 'FanuonAI'), # - FanuonAI.py
    # ('deepseek-v4-flash', 'deepseek'), # deepseek.py
-   # ('halagpt-large', 'fanuonai'), # - fanuonai.py   
-   # ('claude-5.1-fable', 'darkps'), # darkps.py
+   # ('claude-5.2-fable', 'darkps'), # darkps.py
    # ('gpt-6-astra', 'darkps'), # - darkps.py
 ]
 
