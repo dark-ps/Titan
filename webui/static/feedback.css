@@ -1,0 +1,21 @@
+.fb-t[hidden]{display:none!important}
+.fb-thumbs{display:inline-flex;gap:2px}.fb-thumbs .fb-t:not([hidden]){animation:fbIn .25s var(--ease)}.fb-t.on{color:var(--text);background:var(--flat-h)}.fb-t:disabled{opacity:1}
+@keyframes fbIn{0%{opacity:0;transform:scale(.7)}}
+.msg-actions:has(.fb-panel){flex-wrap:wrap}
+.fb-panel[hidden]{display:none}.fb-panel{flex-basis:100%;order:9;margin-top:6px;width:min(100%,clamp(280px,46vw,420px));padding:10px;border-radius:16px;background:var(--flat);display:flex;flex-direction:column;gap:8px;animation:fbOpen .32s var(--ease)}
+@keyframes fbOpen{0%{opacity:0;transform:translateY(-6px) scale(.98)}}
+.fb-head{display:flex;align-items:center;justify-content:space-between;font-size:13.5px}.fb-head b{font-weight:600}
+.fb-chips{display:flex;flex-wrap:wrap;gap:6px}
+.fb-chip{padding:5px 11px;border-radius:999px;font-size:12.5px;background:var(--bg);color:var(--text2);transition:background .2s,color .2s;animation:fbIn .3s var(--ease) backwards;animation-delay:calc(var(--i)*35ms)}
+.fb-chip.on{background:var(--text);color:var(--bg)}
+.fb-note{width:100%;font:inherit;resize:none;border:0!important;border-radius:12px!important;background:var(--bg)!important;font-size:13.5px;padding:8px 10px!important;line-height:1.45}
+.fb-err[hidden]{display:none}.fb-err{display:flex;gap:6px;align-items:center;font-size:12.5px;color:var(--err)}
+.fb-foot{display:flex;justify-content:flex-end}
+.fb-send{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 14px;border-radius:16px;background:var(--text);color:var(--bg);font-size:13px;font-weight:600;transition:opacity .2s,padding .3s var(--ease)}
+.fb-send:disabled{opacity:.35}.fb-send.busy:disabled{opacity:.85}
+.fb-lbl{display:inline-block;animation:fbLbl .35s var(--ease)}@keyframes fbLbl{0%{opacity:0;transform:translateY(5px);filter:blur(2px)}}
+.fb-toast{position:fixed;top:calc(12px + var(--sat,0px));left:50%;transform:translate(-50%);z-index:250;display:flex;align-items:center;gap:6px;padding:7px 14px;border-radius:999px;background:var(--text);color:var(--bg);font-size:13px;font-weight:500;max-width:86vw;animation:fbToast 2.6s var(--ease) forwards}
+@keyframes fbToast{0%{opacity:0;transform:translate(-50%,-14px)}10%,85%{opacity:1;transform:translate(-50%)}to{opacity:0;transform:translate(-50%,-8px)}}
+@media(max-width:700px){.fb-panel{width:100%}.fb-chip{padding:7px 12px;font-size:13px}.fb-send{height:36px}}
+@media(min-width:1200px){.fb-panel{width:440px}}
+@media(prefers-reduced-motion:reduce){.fb-panel,.fb-chip,.fb-lbl,.fb-t{animation:none}}

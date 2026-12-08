@@ -211,6 +211,26 @@ def split_sections(raw:str,streaming:bool=False)->dict:
   out[k]="\n".join(v).strip()
  return out
 _UI_ICONS=("terminal","file-text","file-pen","file-plus","search","globe","folder","database","git-branch","package","bug","wrench","camera","flask-conical","rocket","brain")
+_NET_TYPES={"ConnectionError","ConnectError","ConnectionRefusedError","ConnectionResetError","ConnectionAbortedError","ProxyError","NewConnectionError","MaxRetryError","RemoteProtocolError","RemoteDisconnected","ChunkedEncodingError","BrokenPipeError","gaierror"};_NET_TEXT=("connection refused","connection reset","connection aborted","connection error","failed to establish a new connection","name resolution","getaddrinfo failed","network is unreachable","no route to host","remote end closed connection","max retries exceeded");_TIME_TYPES={"TimeoutError","Timeout","ReadTimeout","ConnectTimeout","TimeoutException","WriteTimeout","PoolTimeout"};_PREFIX_RX=re.compile(r"^(?:[A-Za-z_][\w.]*(?:Error|Exception)\s*:\s*)+")
+def _error_text(e)->str:
+ имя=type(e).__name__;т=_PREFIX_RX.sub("",str(e).strip()).strip();н=т.lower()
+ if т in("wifi connection","request timed out"):
+  return т
+ if not re.match(r"(?i)(http\s*)?[45]\d\d\b",т)and "ssl" not in н and "certificate" not in н:
+  if имя in _TIME_TYPES or "read timed out" in н or "connect timeout" in н or н in("timed out","timeout"):
+   return "request timed out"
+  if имя in _NET_TYPES or any(x in н for x in _NET_TEXT):
+   return "wifi connection"
+ if isinstance(e,KeyError):
+  return "KeyError "+т
+ return _clean_error(т)or имя
+_CODE_RX=re.compile(r"(?i)^(?:(?:HTTP(?:\s*Error)?|Error code|API error|status(?:\s*code)?)\s*:?\s*)?[45]\d\d(?:\s+(?:Client|Server) Error)?\s*(?:[:\-–—]\s*|(?=\{))")
+def _clean_error(т:str)->str:
+ s=_PREFIX_RX.sub("",_CODE_RX.sub("",т,count=1)).strip()
+ m=re.search(r"""["'](?:message|detail)["']\s*:\s*(?:"((?:\\.|[^"\\])+)"|'((?:\\.|[^'\\])+)')""",s)if s.startswith("{")else None
+ if m:
+  s=m.group(1)or m.group(2)
+ return re.sub(r"\s+for url:\s+\S+$","",s).strip()or т
 def _tool_args(ng:dict)->dict:
  a=ng.get("arguments")or ng.get("args")or ng.get("params")or ng.get("parameters")or{}
  if isinstance(a,str):
@@ -223,6 +243,40 @@ def _tool_args(ng:dict)->dict:
   merged.update(a)
  return merged
 _KIND={"чтение":"read","список":"list","запись":"write","замена":"patch","шелл":"shell","установка":"install","удаление":"delete","очистка":"clean","поиск_веб":"search","github_чтение":"github","план":"plan","финал":"final"};_SHOT_NAMES={"screenshot","browser_screenshot","take_screenshot","capture_page","page_screenshot","screen_capture","webpage_screenshot"};_PRIMARY=("command","cmd","path","file","путь","файл","query","q","url","package","pip","skill_name","mcp_tool","name","action");_URL_RX=re.compile(r"https?://[^\s<>\"')\]]+")
+_VIEW_NAMES={"view_image","view_images","viewimage","see_image","look_image","look_at_image","image_view","show_image"}
+_IMG_EXT=(".png",".jpg",".jpeg",".webp",".gif",".bmp")
+_VIEW_LINE='  view_image: look at image files yourself. Arguments: {"paths":["frames/a.png","photo.jpg"]} (or "path"), max 10 per call. Images are NEVER shown to you automatically (not user uploads, not screenshots, not frames or pictures made by your tools): they only appear as file paths. Decide which images you really need to see and call view_image for exactly those; skip the rest.'
+def _img_data(p:Path):
+ raw=p.read_bytes();ext=p.suffix.lower();mt={".png":"image/png",".jpg":"image/jpeg",".jpeg":"image/jpeg",".webp":"image/webp",".gif":"image/gif",".bmp":"image/bmp"}.get(ext,"image/png")
+ if len(raw)>1_500_000 or ext==".bmp":
+  try:
+   from PIL import Image;import io;im=Image.open(p);im.thumbnail((1800,1800));buf=io.BytesIO();alpha=im.mode in("RGBA","LA","P")
+   if alpha:
+    im.convert("RGBA").save(buf,"PNG");mt="image/png"
+   else:
+    im.convert("RGB").save(buf,"JPEG",quality=85);mt="image/jpeg"
+   raw=buf.getvalue()
+  except Exception:
+   pass
+ import base64;return"data:"+mt+";base64,"+base64.b64encode(raw).decode()
+_NOSNAP={"read","list","search","plan","final","github","view_image","чтение","список","поиск_веб","план","финал","github_чтение"}
+def _snap(ws:Path,cap:int=6000)->dict:
+ out={};skip=getattr(chats,"_SKIP_DIRS",set())|{".git","node_modules","__pycache__"}
+ try:
+  for root,dirs,files in os.walk(ws):
+   dirs[:]=[d for d in dirs if d not in skip and not d.startswith(".darkps")]
+   for f in files:
+    p=os.path.join(root,f)
+    try:
+     st=os.stat(p)
+    except OSError:
+     continue
+    out[os.path.relpath(p,ws).replace(os.sep,"/")]=(st.st_mtime_ns,st.st_size)
+    if len(out)>=cap:
+     return out
+ except Exception:
+  pass
+ return out
 def _extract_sources(res,text:str="",limit:int=12)->list:
  found,seen=[],set()
  def add(url,title="",snippet=""):
@@ -253,8 +307,12 @@ def _extract_sources(res,text:str="",limit:int=12)->list:
  return found
 def _tool_view(name:str,ng:dict)->dict:
  a=_tool_args(ng);kind=_KIND.get(name);label=name
+ if name=="memory":
+  kind="memory"
  if name in _SHOT_NAMES:
   kind="screenshot";a=dict(a);a.setdefault("url",a.get("path")or a.get("page")or "")
+ if name in _VIEW_NAMES:
+  kind="view_image";a=dict(a);a.setdefault("path",a.get("paths")or a.get("file")or "")
  if not kind:
   if name=="mcp" or ng.get("mcp_tool"):
    kind,label="mcp",str(ng.get("mcp_tool")or a.get("mcp_tool")or "mcp")
@@ -294,6 +352,10 @@ def _written_path(ng:dict)->str:
 _TRANSIENT=re.compile(r"timed?\s*out|timeout|connection|temporar|429|503|reset by peer|502|504",re.I);_QUOTA=re.compile(r"daily limit|quota exhausted|insufficient quota",re.I);_SAVED_CLAIM=["created and saved","saved to","wrote to","написан","создан файл","сохранён","сохранен"];_NOACCESS=["no access to a file","no file execution","don't have access to a file","do not have access to a file","no access to execute","cannot execute code","can't execute code","no workspace","no writable","enable the file tools","provide a workspace"];_PROMISE=re.compile(r"(?i)(let me|i will|i'll|i am going to|\u0633\u0623\u0642\u0648\u0645|\u0633\u0648\u0641|\u062f\u0639\u0646\u064a|\u062e\u0644\u0646\u064a|\u0631\u0627\u062d)\b.{0,160}[:：]\s*$",re.S)
 _ОТВ='You wrote plain text with no marker, so the system cannot tell whether you are continuing or finished. Decide for yourself now. If any work remains (an unfinished step, an empty or failed result that needs a different approach, something not yet verified): output TOOL: with the next action. If the task is fully done and verified: output FINAL: with the result. If you have genuinely tried different approaches and cannot go further: output FINAL: saying what you tried, what failed and what you need from the user. Never end on a plain sentence.'
 def _дл(п,т):return bool(т)or bool(_PROMISE.search(п))
+def _est_tokens(x)->int:
+ t=x if isinstance(x,str)else("" if x is None else str(x))
+ if not t:return 0
+ a=sum(1 for c in t if ord(c)<128);return max(1,round(a/3.8+(len(t)-a)/1.9))
 class Run:
  def __init__(self,chat_id:str,text:str,attachments:list|None=None,regen:bool=False):
   self.chat_id=chat_id;self.text=text;self.attachments=attachments or[];self.regen=regen;self.events:list=[];self.blocks:list=[];self.files:list=[];self.cond=threading.Condition();self.done=False;self.stop_ev=threading.Event();self.pending:dict={};self._tool_t0:dict={};self.auto=False;self.started=time.time();self.status="queued";self.error="";self.final_text="";self.inbox:list=[];self.thinking=False;self.thread=threading.Thread(target=self._main,daemon=True,name=f"ps-run-{chat_id}")
@@ -402,7 +464,7 @@ class Run:
  def _main(self):
   chat=None;t0=time.time();status="ok"
   try:
-   chat=chats.get_chat(self.chat_id);self.auto=bool(chat.get("auto_approve"));self.thinking=bool(chat.get("thinking"));self.effort=str(chat.get("effort")or "medium");self.emit("status",d="queued")
+   chat=chats.get_chat(self.chat_id);self.auto=bool(chat.get("auto_approve"));self.thinking=bool(chat.get("thinking"));self.effort=store.resolve_effort(chat.get("model")or _default_model(),chat.get("effort"))[0];self.emit("status",d="queued")
    while not RUN_LOCK.acquire(timeout=0.5):
     if self.stop_ev.is_set():
      raise Stopped()
@@ -413,7 +475,7 @@ class Run:
   except Stopped:
    status="stopped"
   except Exception as e:
-   status="error";self.error=f"{type(e).__name__}: {e}";self.emit("error",d=self.error)
+   status="error";self.error=_error_text(e);self.emit("error",d=self.error)
   finally:
    if self.stop_ev.is_set()and status=="ok":
     status="stopped"
@@ -431,10 +493,13 @@ class Run:
   self.error=redact(self.error);text=redact(self.final_text or "\n\n".join(b["text"]for b in self.blocks if b["type"]=="text").strip())
   try:
    if self.blocks or self.error:
-    chats.add_message(self.chat_id,{"role":"assistant","text":text,"blocks":self.blocks,"files":self.files,"status":status,"error":self.error,"secs":round(secs,1),"model":getattr(self,"model_name","")})
+    chats.add_message(self.chat_id,{"role":"assistant","text":text,"blocks":self.blocks,"files":self.files,"status":status,"error":self.error,"secs":round(secs,1),"tokens":int(getattr(self,"tokens",0)),"model":getattr(self,"model_name","")})
   except Exception:
    pass
-  self.status=status;остаток,self.inbox=list(self.inbox),[];self.emit("end",ok=status=="ok",status=status,error=self.error,files=self.files,secs=round(secs,1),leftover=остаток)
+  if status=="ok":
+   try:threading.Thread(target=_title_job,args=(self,),daemon=True,name="ps-title").start()
+   except Exception:pass
+  self.status=status;остаток,self.inbox=list(self.inbox),[];self.emit("end",ok=status=="ok",status=status,error=self.error,files=self.files,secs=round(secs,1),tokens=int(getattr(self,"tokens",0)),leftover=остаток)
   with self.cond:
    self.done=True;self.cond.notify_all()
  def _history(self,chat:dict)->list:
@@ -458,6 +523,12 @@ class Run:
   C=core();D=C.D;_cur.run=self
   if not C.mcp_ready.is_set():
    C.mcp_ready.wait(timeout=2)
+  try:
+   _t0=time.time()
+   while hasattr(C.mcp,"status")and time.time()-_t0<20 and any(s["state"]=="connecting" for s in C.mcp.status()):
+    time.sleep(0.5)
+  except Exception:
+   pass
   ws=chats.workspace_for(chat.get("project",""));ctx=C.ctx(ws)
   try:
    import interpreter as _interp;_interp._set_workspace(ws)
@@ -471,7 +542,7 @@ class Run:
   user_msg=_with_files(user_text,self.attachments if not self.regen else None)
   if self.regen:
    last=chat["messages"][-1]if chat["messages"]else None;user_msg=_with_files(user_text,(last or{}).get("attachments"))
-  self._chat=chat;sysmsg=self._system_prompt(C,ctx,ws,user_text,model);msgs=[{"role":"system","content":sysmsg}]+history+[{"role":"user","content":user_msg}]
+  self._chat=chat;sysmsg=self._system_prompt(C,ctx,ws,user_text,model);msgs=[{"role":"system","content":sysmsg}]+history+[{"role":"user","content":user_msg}];self.tokens=getattr(self,"tokens",0)+_est_tokens(user_msg)
   try:
    C.mem.чс("user",user_text,str(ws));D.мк.добавить("user",user_text,str(ws))
    if ctx.edb is not None:
@@ -483,33 +554,16 @@ class Run:
    if self.stop_ev.is_set():
     raise Stopped()
    while self.inbox:
-    извне=self.inbox.pop(0);self.emit("steer",d=извне);msgs.append({"role":"user","content":"[The user added this while you were working. Take it into account and carry on with the task.]\n"+извне})
+    извне=self.inbox.pop(0);self.emit("steer",d=извне);msgs.append({"role":"user","content":"[LIVE USER MESSAGE - the user sent this while you were already working (step "+str(step+1)+", after "+str(tools_run)+" tool calls). It is NOT a new conversation: you have just received it between two steps. Read it now. If it changes or contradicts the task, follow it; if it is an extra request, do it in addition; then carry on. Do not restart work already done.]\n"+извне})
    self.emit("status",d="thinking")
    try:
-    raw=self._stream_model(C,model,msgs)
+    raw=self._stream_model(C,model,msgs);self.tokens=getattr(self,"tokens",0)+_est_tokens(raw)
    except Stopped:
     raise
    except Exception as e:
-    err=str(e).strip()or type(e).__name__
-    low=(type(e).__name__+" "+err).lower()
-    connection_errors=(
-     "connectionerror","connection error",
-     "connecterror","connect error",
-     "connection refused","connection reset",
-     "connection aborted","failed to establish a new connection",
-     "name resolution","getaddrinfo failed",
-     "temporary failure in name resolution",
-     "network is unreachable","no route to host",
-     "remote end closed connection","connection pool","proxyerror",
-     "network error","offline","max retries","remoteprotocolerror",
-     "chunkedencodingerror","broken pipe","sslerror","ssl error","connecttimeout",
-     "connect timeout","readtimeout","read timeout",
-     "timed out","timeout","dns"
-    )
-    if any(x in low for x in connection_errors):
-     raise RuntimeError(
-      "wifi connection?"
-     ) from e
+    сообщ=_error_text(e)
+    if сообщ in("wifi connection","request timed out"):
+     raise RuntimeError(сообщ)from e
     raise
    self.emit("close")
    if self.stop_ev.is_set():
@@ -526,6 +580,10 @@ class Run:
    kind=D.ии(ng,C.search)if isinstance(ng,dict)else None
    if isinstance(ng,dict)and str(ng.get("tool")or ng.get("name")or "").strip().lower()in _SHOT_NAMES:
     kind="screenshot"
+   if isinstance(ng,dict)and str(ng.get("tool")or ng.get("name")or "").strip().lower()in _VIEW_NAMES:
+    kind="view_image"
+   if isinstance(ng,dict)and str(ng.get("tool")or ng.get("name")or "").strip().lower()=="memory":
+    kind="memory"
    if fin or kind=="финал":
     answer=fin or str((ng or{}).get("content")or(ng or{}).get("final")or(ng or{}).get("text")or(ng or{}).get("answer")or "").strip();errs=[]
     for pth in py_targets:
@@ -552,12 +610,19 @@ class Run:
      pass
     return
    if isinstance(ng,dict)and kind:
-    self.emit("demote");self.emit("close");stuck=0;tools_run+=1;res_name,res,ok,summary=self._tool(C,ctx,ws,kind,ng,py_targets)
+    self.emit("demote");self.emit("close");stuck=0;tools_run+=1;_s0=None if kind in _NOSNAP else _snap(ws);res_name,res,ok,summary=self._tool(C,ctx,ws,kind,ng,py_targets)
+    if _s0 is not None:
+     for _p,_v in _snap(ws).items():
+      if _p not in _s0:self.emit("file",path=_p,action="created")
+      elif _s0[_p]!=_v:self.emit("file",path=_p,action="modified")
     if ok and kind in("запись","замена"):
      saved_ok=True
-    msgs.append({"role":"assistant","content":raw});msgs.append({"role":"system","content":f"TOOL RESULT ({res_name}):\n{res}"});self._maybe_skill(msgs,res_name,ng,getattr(self,"_last_raw_res",None));msgs=D._trim_messages(msgs,макс=240000);continue
+    msgs.append({"role":"assistant","content":raw});msgs.append({"role":"system","content":f"TOOL RESULT ({res_name}):\n{res}"});imgs,self._pending_images=getattr(self,"_pending_images",None)or[],[]
+    if imgs:
+     msgs.append({"role":"user","content":[{"type":"text","text":"[Images you asked to see with view_image: "+", ".join(n for n,_ in imgs)+"]"}]+[{"type":"image_url","image_url":{"url":d}}for _,d in imgs]})
+    self.tokens=getattr(self,"tokens",0)+_est_tokens(res);self._maybe_skill(msgs,res_name,ng,getattr(self,"_last_raw_res",None));msgs=D._trim_messages(msgs,макс=240000);continue
    if ask:
-    a=self.ask_blocking(ask);msgs+=[{"role":"assistant","content":raw},{"role":"user","content":a or "(no answer provided)"}];continue
+    a=self.ask_blocking(ask);msgs+=[{"role":"assistant","content":raw},{"role":"user","content":a or "(no answer provided)"}];self.tokens=getattr(self,"tokens",0)+_est_tokens(a);continue
    if prog:
     msgs.append({"role":"assistant","content":raw});stuck=D._проверить_застой(stuck,ng,fin,prog)
     if stuck>=12:
@@ -665,9 +730,13 @@ class Run:
   if isinstance(res,dict)and res.get("ok")and res.get("instructions"):
    name=str(res.get("skill")or ng.get("skill_name")or "");msgs.append({"role":"system","content":f"=== ACTIVATED AGENT SKILL: {name} ===\n{res['instructions']}\n=== END ACTIVATED SKILL ==="})
  def _tool(self,C:Core,ctx,ws:Path,kind:str,ng:dict,py_targets:set):
-  D=C.D;tid=uuid.uuid4().hex[:8];_t=ng.pop("title","")if isinstance(ng,dict)else "";_g=ng.pop("ui_group","")if isinstance(ng,dict)else "";_i=ng.pop("ui_icon","")if isinstance(ng,dict)else "";view=_tool_view(kind,ng);view["title"]=re.sub(r"\s+"," ",str(_t or "")).strip()[:90];view["group"]=re.sub(r"\s+"," ",str(_g or "")).strip()[:90];view["icon"]=str(_i or "").strip().lower()if str(_i or "").strip().lower()in _UI_ICONS else "";self.emit("tool",id=tid,**view)
+  D=C.D;tid=uuid.uuid4().hex[:8];_t=ng.pop("title","")if isinstance(ng,dict)else "";_g=ng.pop("ui_group","")if isinstance(ng,dict)else "";_i=ng.pop("ui_icon","")if isinstance(ng,dict)else "";view=_tool_view(kind,ng);view["title"]=re.sub(r"\s+"," ",str(_t or "")).strip()[:90];view["group"]=re.sub(r"\s+"," ",str(_g or "")).strip()[:90];view["icon"]=str(_i or "").strip().lower()if str(_i or "").strip().lower()in _UI_ICONS else "";view["title"]=view["title"]or("Added to memory"if kind=="memory"else "");self.emit("tool",id=tid,**view)
+  if kind=="memory":
+   return self._memory(ng,tid)
   if kind=="screenshot":
    return self._screenshot(ws,ng,tid)
+  if kind=="view_image":
+   return self._view_image(ws,ng,tid)
   if kind in D.опасные_инстр and not self.auto:
    flat=_tool_args(ng);trusted=False
    try:
@@ -804,6 +873,33 @@ class Run:
   for m in re.finditer(r"saved to (mcp-media/[^\s]+?)(?: \(|\.? )",text):
    self.emit("file",path=m.group(1),action="created")
   first=next((l for l in text.splitlines()if l.strip()),"(empty)");summary=first[:160];self.emit("toolend",id=tid,ok=ok,summary=summary,result=text[:3000]);return "mcp",text,ok,summary
+ def _view_image(self,ws:Path,ng:dict,tid:str):
+  a=_tool_args(ng);raw=a.get("paths")or a.get("path")or a.get("files")or a.get("file")or[]
+  if isinstance(raw,str):
+   raw=[x.strip()for x in re.split(r"[\n,;]+",raw)if x.strip()]
+  raw=[str(x)for x in raw if x][:10];ok_imgs=[];notes=[]
+  for x in raw:
+   p=Path(x).expanduser();p=p if p.is_absolute()else ws/p
+   if not p.is_file()or p.suffix.lower()not in _IMG_EXT:
+    notes.append(f"{x}: not found or not an image file");continue
+   if p.stat().st_size>25_000_000:
+    notes.append(f"{x}: too large");continue
+   try:
+    ok_imgs.append((str(x),_img_data(p)))
+   except Exception as er:
+    notes.append(f"{x}: {er}")
+  if len(a.get("paths")or[])>10 if isinstance(a.get("paths"),list)else False:
+   notes.append("only the first 10 images were loaded")
+  self._pending_images=ok_imgs;shown=(f"Showing {len(ok_imgs)} image(s): "+", ".join(n for n,_ in ok_imgs))if ok_imgs else "No image loaded";shown+=("\n"+"\n".join(notes))if notes else ""
+  self.emit("out",id=tid,d=shown+"\n");self.emit("toolend",id=tid,ok=bool(ok_imgs),summary=shown[:300],result=shown)
+  return "view_image",(shown+("\nThe image(s) are attached in the next message."if ok_imgs else "")),bool(ok_imgs),shown[:300]
+ def _memory(self,ng:dict,tid:str):
+  from.import memory
+  try:
+   что,x=memory.выполнить(_tool_args(ng));ok=True;s=что+(": "+x["text"]if x["text"]else "");м=s+" (id "+x["id"]+"). Now reply to the user's message naturally. Do not mention memory or saving unless they asked for it."
+  except Exception as e:
+   ok=False;s=м="Error: "+str(e)
+  self.emit("out",id=tid,d=s+"\n");self.emit("toolend",id=tid,ok=ok,summary=s[:300],result=s);return "memory",м,ok,s[:300]
  def _screenshot(self,ws:Path,ng:dict,tid:str):
   from.import shot;a=_tool_args(ng);t0=time.time();self.emit("out",id=tid,d="Opening page and capturing…\n");r=shot.take(ws,str(a.get("url")or a.get("path")or a.get("page")or ""),str(a.get("name")or ""),a.get("width")or 1280,a.get("height")or 800,bool(a.get("full_page")or a.get("fullPage")),a.get("wait_ms")or 800)
   if self.stop_ev.is_set():
@@ -820,7 +916,7 @@ class Run:
     tools.append(_tool_line(f,"[svc]"))
   except Exception:
    pass
-  tools_list="\n".join(tools)if tools else "  web_search, read_file, write_file";extra=[]
+  tools_list="\n".join(tools)if tools else "  web_search, read_file, write_file";tools_list+="\n"+_VIEW_LINE;extra=[]
   try:
    if "лд" in D._см:
     extra.append(D._см["лд"].лд0 .подсказка(user_text))
@@ -875,7 +971,21 @@ class Run:
     sp+="\n\n=== EXTRA CONTEXT (agent-only) ===\n"+ex
   else:
    idf=ROOT/"identity.md";sp=(idf.read_text(encoding="utf-8",errors="replace").strip()if idf.is_file()else "")+f"\n\n=== LOADED TOOLS ===\n{tools_list}"
-  sp+=(f'\n\nTOOL EXECUTION: Use TOOL: followed by a valid JSON object, for example {{"tool":"browser-agent.status","arguments":{{}}}}. ' f"Call listed functions directly using their full module.function names and exact keyword parameters. " f"Tool source directory: {ROOT / 'interpreter'}. Shell cwd: {ws}. Emit exactly one TOOL call per response. " f'Add a top-level "title" to every TOOL call: a short present-tense label in the user\'s language describing this step, shown in the UI, e.g. {{"tool":"shell","title":"Running the hello script","arguments":{{...}}}}. ' f'Also add two top-level fields to every TOOL call. "ui_group": a short label in the user\'s language for the main task this step belongs to; repeat it word for word on every step of that task and change it only when you start a new main task. ' f'"ui_icon": the icon that best matches this step, one of: {", ".join(_UI_ICONS)}. ' f"Wait for TOOL RESULT before deciding the next step. On tool errors, correct the call; do not claim success.\n" 'Extra built-in tool: screenshot. TOOL: {"tool":"screenshot","arguments":{"url":"http://localhost:8000 or an .html file in the workspace","name":"optional-file-name","width":1280,"height":800,"full_page":false}} ' "captures the page in a real headless browser, saves a PNG under screenshots/ in the workspace, shows it to the user and returns the page title and visible text. Use it to verify web pages or UIs you built, never claim a page looks right without it.\n" "SKILLS: the lists above name the skills available to you. At the start of every task, silently check whether one fits; if so, load it with the skill tool BEFORE doing the work, without asking the user and without announcing it. Prefer a matching skill over improvising.\n" "FORMATTING: your replies render as Markdown in a web UI. Use whatever helps the reader: headings, **bold**, lists, tables, links, quotes, code blocks. " "You may colour words or short phrases with {{color|text}}, where color is red, orange, yellow, green, teal, blue, purple, pink or gray. " "You choose the colour by meaning while writing; use it sparingly and never inside code.\n"+self._environment(ws,model));return sp
+  try:
+   _blk=mcp_txt or ""
+   _bad=[s for s in C.mcp.status()if s["state"]!="ready"]if hasattr(C.mcp,"status")else[]
+   if _bad:
+    _blk+=("\n"if _blk else "")+"MCP servers configured but NOT ready (tell the user this exact state and error instead of saying MCP is missing): "+"; ".join("%s (%s%s)"%(s["name"],s["state"],": "+s["error"]if s.get("error")else "")for s in _bad)
+   if _blk and(not _mt or _mt[0]["name"]not in sp or _bad):
+    sp+="\n\n=== MCP ===\n"+_blk
+  except Exception:
+   pass
+  sp+=(f'\n\nTOOL EXECUTION: Use TOOL: followed by a valid JSON object, for example {{"tool":"browser-agent.status","arguments":{{}}}}. ' f"Call listed functions directly using their full module.function names and exact keyword parameters. " f"Tool source directory: {ROOT / 'interpreter'}. Shell cwd: {ws}. Emit exactly one TOOL call per response. " f'Add a top-level "title" to every TOOL call: a short present-tense label in the user\'s language describing this step, shown in the UI, e.g. {{"tool":"shell","title":"Running the hello script","arguments":{{...}}}}. ' f'Also add two top-level fields to every TOOL call. "ui_group": a short label in the user\'s language for the main task this step belongs to; repeat it word for word on every step of that task and change it only when you start a new main task. ' f'"ui_icon": the icon that best matches this step, one of: {", ".join(_UI_ICONS)}. ' f"Wait for TOOL RESULT before deciding the next step. On tool errors, correct the call; do not claim success.\n" 'Extra built-in tool: screenshot. TOOL: {"tool":"screenshot","arguments":{"url":"http://localhost:8000 or an .html file in the workspace","name":"optional-file-name","width":1280,"height":800,"full_page":false}} ' "captures the page in a real headless browser, saves a PNG under screenshots/ in the workspace, shows it to the user and returns the page title and visible text. Use it to verify web pages or UIs you built, never claim a page looks right without it.\n" "SKILLS: the lists above name the skills available to you. At the start of every task, silently check whether one fits; if so, load it with the skill tool BEFORE doing the work, without asking the user and without announcing it. Prefer a matching skill over improvising.\n" "FORMATTING: your replies render as Markdown in a web UI. Use whatever helps the reader: headings, **bold**, lists, tables, links, quotes, code blocks. " "You may colour words or short phrases with {{color|text}}, where color is red, orange, yellow, green, teal, blue, purple, pink or gray. " "You choose the colour by meaning while writing; use it sparingly and never inside code.\n"+self._environment(ws,model));sp+=self._memory_prompt();return sp
+ def _memory_prompt(self):
+  try:
+   from.import memory;return memory.подсказка()
+  except Exception:
+   return ""
  def _environment(self,ws:Path,model:str)->str:
   import datetime as _dt,platform as _pf,sys as _sys,subprocess as _sp;chat=getattr(self,"_chat",None)or{};proj=chat.get("project")or "";mode=(chat.get("mode")or "online").lower()
   try:
@@ -892,8 +1002,11 @@ class Run:
     b=_sp.run(["git","-C",str(ws),"rev-parse","--abbrev-ref","HEAD"],capture_output=True,text=True,timeout=3).stdout.strip();git=f"git repository, branch {b}" if b else "git repository"
   except Exception:
    pass
-  turns=sum(1 for m in(chat.get("messages")or[])if m.get("role")=="user");auto=bool(chat.get("auto_approve"));return("\n\n=== ENVIRONMENT (facts about where you are running right now) ===\n" "Application: Titan, web app, developed by the organization DarkPs (منظمة DarkPs, website dark.ps), licensed under the DarkPs/FanuonAI license. You are inside a chat window in the user's browser; the app, not a terminal, shows your replies.\n" "Interface: the user reads your final answer as rendered Markdown. Tool activity, thinking and files are shown in collapsible blocks and in the project file panel. " "The user can stop you, edit an earlier message, or regenerate your last answer at any time.\n" "Narration: before EVERY tool call write ONE short plain sentence (max ~12 words, in the user's language, first person, present tense) saying what you are about to do and why, e.g. \"Checking the project files first\" / \"Creating the login page\". The interface shows these sentences as the live step-by-step timeline, so make them specific and never repeat the tool name or command.\n" f"Workspace (your working folder, shell cwd): {ws}\n" f"Project: {proj or 'none (default workspace)'}"+(f"; {git}" if git else "")+"\n" f"Workspace top level: {listing}\n" f"Machine: {_pf.system()} {_pf.release()} ({_pf.machine()}), Python {_sys.version.split()[0]}. Use commands that fit this OS.\n" f"Local date and time: {when}\n" f"Model: {model} ({'runs locally on this machine' if mode == 'local' else 'online provider'}). This is the answer to \"what model are you\".\n" f"Approvals: risky actions {'run WITHOUT asking (the user turned on auto-approve for this chat)' if auto else 'ask the user first; wait for the answer'}.\n" f"Conversation: {turns} user message(s) so far in this chat. Earlier turns are in the history above.\n"+EFFORT_PROMPTS.get(str(chat.get("effort")or "medium"),EFFORT_PROMPTS["medium"])+"\n"+(THINKING_ON if chat.get("thinking")else THINKING_OFF)+"\n" "Uploaded files are saved inside the workspace; their paths are given in the user's message.\n")
-THINKING_ON=("Thinking: EXTENDED (the user turned it on for this chat). Before your first action or answer, reason step by step inside <think>...</think>: " "understand the request, weigh options, plan. Keep the reasoning private to that block; the final answer stays clean.");THINKING_OFF=("Thinking: OFF (the user turned it off for this chat). Do NOT write <think> blocks or show your reasoning. Go straight to the action or the answer.");EFFORT_PROMPTS={"low":("Effort level: LOW. Be fast and economical. Answer directly with the shortest correct solution. " "Do not explore alternatives, do not re-verify what is already obvious, and avoid extra tool calls: use the minimum number of steps that completes the task. " "Keep the final answer brief (a few sentences or a short snippet) and skip optional extras."),"medium":("Effort level: MEDIUM. Balance speed and care. Understand the request, make a short plan, do the work, and do one quick check of the result before answering. " "Explain only what the user needs to know and mention important assumptions in one line."),"high":("Effort level: HIGH. Work thoroughly. Before acting, read the relevant files and context and break the task into steps. " "Consider edge cases and failure modes, prefer the robust solution over the quick one, and verify the result by actually running it, testing it or re-reading it before you answer. " "If something fails, find the root cause instead of patching around it. Report what you verified and what you could not."),"max":("Effort level: MAX. Maximum depth and rigor; time and tool calls are not a concern. Investigate the problem fully first: inspect every relevant file, dependency and constraint, and compare at least two approaches before choosing one. " "Build the solution completely (no placeholders, no TODOs, no partial work), then test it end to end, review your own work critically as a reviewer would, fix everything you find and test again. " "Cover edge cases, errors, security and performance. Never claim something works unless you ran it. In the final answer state the approach chosen and why, what you tested, and any remaining risks."),}
+  turns=sum(1 for m in(chat.get("messages")or[])if m.get("role")=="user");auto=bool(chat.get("auto_approve"));return("\n\n=== ENVIRONMENT (facts about where you are running right now) ===\n" "Application: Titan, web app, developed by the organization DarkPs (منظمة DarkPs, website dark.ps), licensed under the DarkPs/FanuonAI license. You are inside a chat window in the user's browser; the app, not a terminal, shows your replies.\n" "Interface: the user reads your final answer as rendered Markdown. Tool activity, thinking and files are shown in collapsible blocks and in the project file panel. " "The user can stop you, edit an earlier message, or regenerate your last answer at any time.\n" "Narration: before EVERY tool call write ONE short plain sentence (max ~12 words, in the user's language, first person, present tense) saying what you are about to do and why, e.g. \"Checking the project files first\" / \"Creating the login page\". The interface shows these sentences as the live step-by-step timeline, so make them specific and never repeat the tool name or command.\n" f"Workspace (your working folder, shell cwd): {ws}\n" f"Project: {proj or 'none (default workspace)'}"+(f"; {git}" if git else "")+"\n" f"Workspace top level: {listing}\n" f"Machine: {_pf.system()} {_pf.release()} ({_pf.machine()}), Python {_sys.version.split()[0]}. Use commands that fit this OS.\n" f"Local date and time: {when}\n" f"Model: {model} ({'runs locally on this machine' if mode == 'local' else 'online provider'}). This is the answer to \"what model are you\".\n" f"Approvals: risky actions {'run WITHOUT asking (the user turned on auto-approve for this chat)' if auto else 'ask the user first; wait for the answer'}.\n" f"Conversation: {turns} user message(s) so far in this chat. Earlier turns are in the history above.\n"+_effort_prompt(model,chat)+"\n"+(THINKING_ON if chat.get("thinking")else THINKING_OFF)+"\n" "Uploaded files are saved inside the workspace; their paths are given in the user's message.\n" "Deliverables: every file you create for the user (documents, images, video frames, exports, generated media) must be saved INSIDE the workspace folder, with a relative path, so it is kept and appears in the user's file panel. Files written elsewhere (/tmp, home, other drives) are not shown or kept. After creating a file, tell the user its workspace path.\n" "Messages sent while you work: the user can type while you are busy. Such a message waits and reaches you only between two of your steps, as a user message starting with [LIVE USER MESSAGE]. It can arrive near the start or in the middle of your work, so judge from what you already did: adjust the plan, answer it, or add it to the task, and do not redo finished work. If the user pressed \"Send now\", your current step was interrupted and the message arrives as a normal new message: ignore the unfinished command and start from the message.\n")
+THINKING_ON=("Thinking: EXTENDED (the user turned it on for this chat). Before your first action or answer, reason step by step inside <think>...</think>: " "understand the request, weigh options, plan. Keep the reasoning private to that block; the final answer stays clean.");THINKING_OFF=("Thinking: OFF (the user turned it off for this chat). Do NOT write <think> blocks or show your reasoning. Go straight to the action or the answer.");EFFORT_PROMPTS={"low":("EFFORT LEVEL: LOW. The user wants speed and a small footprint.\n- Do exactly what was asked and nothing more. Take the shortest correct path.\n- Do not explore alternatives, do not read files you do not need, do not re-verify what is obvious. Use the fewest tool calls that can finish the task (ideally one or two).\n- Skip optional extras, long explanations and summaries.\n- Final answer: a few sentences or one short snippet. State a doubt in one line only if it could break the result."),"medium":("EFFORT LEVEL: MEDIUM (default). Balance speed and care.\n- First understand the request and look at the minimum context you need (relevant files or facts), then make a short plan of 2-4 steps and carry it out.\n- Handle the obvious edge cases and errors, but do not gold-plate or invent extra features.\n- After the work, do one real check of the result (run it, open it or re-read it) before you say it is done.\n- Final answer: what you did, in plain words, plus any assumption that matters, in one or two lines."),"high":("EFFORT LEVEL: HIGH. Work thoroughly and treat the result as something that will be used for real.\n- Investigate before acting: read every relevant file, config and dependency, find how the existing code or data is structured and follow its conventions. If the request is ambiguous and a wrong guess is expensive, pick the most reasonable reading and say so.\n- Write a step-by-step plan, compare at least two approaches for anything non-trivial and choose the more robust one, not the quicker one.\n- Cover edge cases, bad input, failure modes, security and performance where they matter. No placeholders, no TODOs, no half-finished parts.\n- Verify for real: run the code or tests, open the produced file, re-read your own work as a strict reviewer would, fix what you find and check again. If something fails, find the root cause instead of patching around it.\n- Never say something works unless you ran it. Final answer: the approach and why, what you verified, and what remains risky or untested."),}
+def _effort_prompt(model,chat):
+ val,native=store.resolve_effort(model,chat.get("effort"))
+ return"" if native else EFFORT_PROMPTS.get(val,EFFORT_PROMPTS["medium"])
 def _tool_line(f:dict,pre:str)->str:
  try:
   mod=f["module"];sigs=",".join(mod+"."+s for s in(f.get("signatures")or f["functions"]));doc=(f.get("doc","")or "")[:80];prev=(f.get("preview","")or "")[:220].replace("\n"," ⏎ ");path=f.get("path","")or "";run=(f.get("run_command","")or "")[:160];return f"  {pre}{mod}: {sigs}"+(f" — {doc}" if doc else "")+(f" | path={path}" if path else "")+(f" | run={run}" if run else "")+(f" | preview={prev}" if prev else "")
@@ -902,13 +1015,50 @@ def _tool_line(f:dict,pre:str)->str:
 def _with_files(text:str,atts)->str:
  if not atts:
   return text
- lines="\n".join(f"- {a.get('path')}  ({a.get('name')})" for a in atts if a.get("path"));pasted=[a for a in atts if a.get("path")and a.get("pasted")];note=""
+ lines="\n".join(f"- {a.get('path')}  ({a.get('name')})"+("  [image: not shown to you; call view_image if you need to see it]"if str(a.get("path")).lower().endswith(_IMG_EXT)else"")for a in atts if a.get("path"));pasted=[a for a in atts if a.get("path")and a.get("pasted")];note=""
  if pasted:
   names=", ".join(str(a.get("path"))for a in pasted);note=("\n\n[SYSTEM NOTE: The user's message was very long, so the interface converted it into the attached " f"text file(s): {names}. This is a long user request, not reference material. Read the whole file " "completely with your read tool (in several line ranges if it is large) BEFORE answering, then carry out " "what it asks as if the user had typed it in the chat.]")
  return f"{text}{note}\n\n[Attached files, saved in the workspace — read them with your tools if needed]\n{lines}"
 def _default_model()->str:
  return store.read_default_model()or os.environ.get("DarkPs_MODEL","")
 RUNS:dict={};_reg_lock=threading.Lock()
+_TITLE_EVERY=5
+_TITLE_SYS=("You write chat titles. Reply with ONLY the title: 2 to 5 words, at most 28 characters, no quotes, no emoji, no trailing punctuation. "
+ "Write it in the same language the user writes in. Name the topic, do not copy the user's wording. Never explain.")
+def _clean_title(raw:str,limit:int=34)->str:
+ t=re.sub(r"<think>.*?</think>","",str(raw or ""),flags=re.S);lines=[]
+ for l in t.splitlines():
+  l=l.strip()
+  if not l or re.match(r"^(THINK|PROGRESS|CONTINUE)\s*:",l,re.I):continue
+  lines.append(re.sub(r"^(FINAL|TITLE|(?:\u0627\u0644)?\u0639\u0646\u0648\u0627\u0646)\s*[:\uff1a]\s*","",l,flags=re.I))
+ if not lines:return ""
+ t=re.sub(r"\s+"," ",lines[0]).strip().strip("\"'`\u201c\u201d\u00ab\u00bb*#_ ").rstrip(".\u3002!?\u061f\u060c,:;\u2026 ").strip()
+ if len(t)>limit:t=(t[:limit].rsplit(" ",1)[0]or t[:limit]).strip()
+ return t
+def _title_job(run)->None:
+ try:
+  c=chats.get_chat(run.chat_id)
+  if c.get("title_user"):return
+  ms=[m for m in c.get("messages")or[]if m.get("text")];users=[m for m in ms if m.get("role")=="user"];turns=len(users);last=c.get("title_ai_turn")
+  if not users or(last is not None and turns-last<_TITLE_EVERY):return
+  asst=[m for m in ms if m.get("role")!="user"];cut=lambda m,n:re.sub(r"\s+"," ",str(m.get("text")or "")).strip()[:n]
+  parts=["User: "+cut(users[0],300)]
+  if turns>1:parts.append("User (latest): "+cut(users[-1],300))
+  if asst:parts.append("Assistant (latest): "+cut(asst[-1],300))
+  cur=c.get("title")or "";again=last is not None
+  ask=(f"Current title: {cur}\nKeep it exactly if it still fits the conversation, otherwise write a new one.\n\n"if again else "")+"\n".join(parts)+"\n\nTitle:"
+  C=core();D=C.D;_cur.run=run;model=c.get("model")or _default_model();gen=D.по(C.ses,C.tok,model,[{"role":"system","content":_TITLE_SYS},{"role":"user","content":ask}]);raw=""
+  try:
+   for ch in gen:
+    raw+=str(ch)
+    if len(raw)>600:break
+  finally:
+   try:gen.close()
+   except Exception:pass
+  title=_clean_title(raw)
+  if title:chats.set_ai_title(run.chat_id,title,turns)
+ except Exception:
+  pass
 def start_run(chat_id:str,text:str,attachments=None,regen:bool=False)->Run:
  with _reg_lock:
   old=RUNS.get(chat_id)

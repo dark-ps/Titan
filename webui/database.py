@@ -1,5 +1,4 @@
 from __future__ import annotations
-
 import contextlib
 import json
 import os
@@ -9,9 +8,7 @@ import threading
 import time
 import zipfile
 from pathlib import Path
-
 from .vault import Vault
-
 APP_DIR = Path(__file__).resolve().parent
 ROOT = APP_DIR.parent
 DATA_DIR = ROOT / "core" / "Auth"
@@ -24,7 +21,6 @@ _ID = re.compile(r"[a-f0-9]{12}")
 _LOCK = threading.RLock()
 _local = threading.local()
 _vault: Vault | None = None
-
 MAIN_MIGRATIONS = [
     """
     CREATE TABLE users(id INTEGER PRIMARY KEY, email TEXT UNIQUE, name TEXT NOT NULL DEFAULT '',
@@ -57,13 +53,9 @@ MAIN_MIGRATIONS = [
 CHAT_MIGRATIONS = [
     "CREATE TABLE messages(seq INTEGER PRIMARY KEY, mac TEXT NOT NULL, body BLOB NOT NULL);",
 ]
-
-
 def _chmod(path, mode):
     with contextlib.suppress(OSError):
         os.chmod(path, mode)
-
-
 def _open(path: Path) -> sqlite3.Connection:
     if not path.exists():
         os.close(os.open(path, os.O_WRONLY | os.O_CREAT, 0o600))
@@ -72,8 +64,6 @@ def _open(path: Path) -> sqlite3.Connection:
     for pragma in ("foreign_keys=ON", "busy_timeout=20000", "journal_mode=WAL", "synchronous=FULL", "secure_delete=ON"):
         c.execute("PRAGMA " + pragma)
     return c
-
-
 @contextlib.contextmanager
 def _tx(c):
     c.execute("BEGIN IMMEDIATE")
@@ -83,12 +73,8 @@ def _tx(c):
         c.execute("ROLLBACK")
         raise
     c.execute("COMMIT")
-
-
 def _statements(script):
     return [s for s in (x.strip() for x in script.split(";")) if s]
-
-
 def _migrate(c, scripts, path: Path):
     version = c.execute("PRAGMA user_version").fetchone()[0]
     if version > len(scripts):
@@ -104,8 +90,6 @@ def _migrate(c, scripts, path: Path):
             for statement in _statements(scripts[number]):
                 c.execute(statement)
             c.execute(f"PRAGMA user_version={number + 1}")
-
-
 def _copy_db(source: Path, target: Path):
     src, dst = sqlite3.connect(source), sqlite3.connect(target)
     try:
@@ -114,8 +98,6 @@ def _copy_db(source: Path, target: Path):
         src.close()
         dst.close()
     _chmod(target, 0o600)
-
-
 @contextlib.contextmanager
 def db():
     with _LOCK:
@@ -124,22 +106,14 @@ def db():
             yield c
         finally:
             c.close()
-
-
 @contextlib.contextmanager
 def transaction():
     with db() as c, _tx(c):
         yield c
-
-
 def vault() -> Vault:
     return _vault
-
-
 def current_user() -> int:
     return getattr(_local, "user", OWNER)
-
-
 @contextlib.contextmanager
 def as_user(user_id: int):
     previous = current_user()
@@ -148,25 +122,14 @@ def as_user(user_id: int):
         yield
     finally:
         _local.user = previous
-
-
 def _json(value) -> bytes:
     return json.dumps(value, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
-
-
 def _seal(value, *context, secret=False) -> bytes:
     fn = _vault.seal_secret if secret else _vault.seal
     return fn(_json(value), "|".join(map(str, context)))
-
-
 def _unseal(blob, *context):
     return json.loads(_vault.open(bytes(blob), "|".join(map(str, context))))
-
-
-# ---- configuration ----
 LIST_SECTIONS = ("models", "local_models", "service_files", "custom_tools", "custom_skills")
-
-
 def config_get(default):
     u, out = current_user(), {}
     with db() as c:
@@ -185,12 +148,10 @@ def config_get(default):
             if section == "env":
                 out["env"][value[0]] = value[1]
             elif section == "default_model":
-                continue  # legacy rows: ignored, model.py is the source of truth
+                continue
             else:
                 out[section].append(value)
     return out
-
-
 def _config_write(c, u, cfg):
     c.execute("DELETE FROM providers WHERE user_id=?", (u,))
     c.execute("DELETE FROM config_items WHERE user_id=?", (u,))
@@ -202,92 +163,61 @@ def _config_write(c, u, cfg):
             _seal(key, "apikey", u, name, secret=True) if key else None))
     sections = {s: cfg.get(s) or [] for s in LIST_SECTIONS}
     sections["env"] = [[k, v] for k, v in (cfg.get("env") or {}).items()]
-    # default model is NOT stored here: it lives only in model.py (variable м)
     for section, values in sections.items():
         for position, value in enumerate(values):
             c.execute("INSERT INTO config_items VALUES(?,?,?,?)", (
                 u, section, position, _seal(value, "config", u, section, position, secret=section == "env")))
     c.execute("INSERT OR REPLACE INTO app_state VALUES(?,?)", (f"config:{u}", "1"))
-
-
 def config_set(value):
     with transaction() as c:
         _config_write(c, current_user(), value)
-
-
 def settings_get(key, default=None):
     u = current_user()
     with db() as c:
         r = c.execute("SELECT data FROM settings WHERE user_id=? AND key=?", (u, str(key))).fetchone()
     return _unseal(r[0], "setting", u, key) if r else default
-
-
 def _setting_write(c, u, key, value):
     c.execute("INSERT INTO settings VALUES(?,?,?,?) ON CONFLICT(user_id,key) DO UPDATE SET data=excluded.data,updated=excluded.updated",
               (u, str(key), _seal(value, "setting", u, key, secret=True), time.time()))
-
-
 def settings_set(key, value):
     with transaction() as c:
         _setting_write(c, current_user(), key, value)
-
-
-# ---- skills ----
 def _skill(u, r):
     return {"name": r["name"], "content": _unseal(r["content"], "skill", u, r["name"]),
             "description": _unseal(r["description"], "skilldesc", u, r["name"]),
             "created": r["created"], "updated": r["updated"]}
-
-
 def skill_list():
     u = current_user()
     with db() as c:
         return [_skill(u, r) for r in c.execute("SELECT * FROM skills WHERE user_id=? ORDER BY name COLLATE NOCASE", (u,))]
-
-
 def skill_get(name):
     u = current_user()
     with db() as c:
         r = c.execute("SELECT * FROM skills WHERE user_id=? AND name=?", (u, name)).fetchone()
     return _skill(u, r) if r else None
-
-
 def _skill_write(c, u, name, content, description, created, updated):
     c.execute("INSERT INTO skills VALUES(?,?,?,?,?,?) ON CONFLICT(user_id,name) DO UPDATE SET content=excluded.content,"
               "description=excluded.description,updated=excluded.updated",
               (u, name, _seal(content, "skill", u, name), _seal(description, "skilldesc", u, name), created, updated))
-
-
 def skill_save(name, content, description=""):
     with transaction() as c:
         now = time.time()
         _skill_write(c, current_user(), name, content, description, now, now)
-
-
 def skill_delete(name):
     with transaction() as c:
         c.execute("DELETE FROM skills WHERE user_id=? AND name=?", (current_user(), name))
-
-
-# ---- chats ----
 def _chat_path(cid) -> Path:
     if not _ID.fullmatch(str(cid or "")):
         raise ValueError("bad chat id")
     return CHAT_DIR / f"{cid}.db"
-
-
 def _owner_of(c, cid):
     r = c.execute("SELECT user_id FROM chats WHERE id=?", (cid,)).fetchone()
     return r[0] if r else None
-
-
 def _project_id(c, u, name):
     if not name:
         return None
     c.execute("INSERT OR IGNORE INTO projects(user_id,name,created) VALUES(?,?,?)", (u, name, time.time()))
     return c.execute("SELECT id FROM projects WHERE user_id=? AND name=?", (u, name)).fetchone()[0]
-
-
 def _chat_write(c, u, chat):
     cid = chat["id"]
     path = _chat_path(cid)
@@ -303,7 +233,7 @@ def _chat_write(c, u, chat):
             for seq, message in enumerate(messages):
                 raw = _json(message)
                 mac = _vault.mac(raw)
-                if have.get(seq) != mac:  # only changed messages are rewritten
+                if have.get(seq) != mac:
                     chat_db.execute("INSERT OR REPLACE INTO messages VALUES(?,?,?)",
                                     (seq, mac, _vault.seal(raw, f"message|{u}|{cid}|{seq}")))
             chat_db.execute("DELETE FROM messages WHERE seq>=?", (len(messages),))
@@ -317,13 +247,9 @@ def _chat_write(c, u, chat):
         (cid, u, _project_id(c, u, chat.get("project")), _seal(meta, "chat", u, cid), len(messages),
          float(chat.get("created") or 0), float(chat.get("updated") or 0),
          int(bool(chat.get("pinned"))), int(bool(chat.get("archived")))))
-
-
 def chat_save(chat):
     with transaction() as c:
         _chat_write(c, current_user(), chat)
-
-
 def _messages(u, cid):
     path = _chat_path(cid)
     if not path.exists():
@@ -335,8 +261,6 @@ def _messages(u, cid):
                 for r in c.execute("SELECT seq,body FROM messages ORDER BY seq")]
     finally:
         c.close()
-
-
 def chat_get(cid):
     u = current_user()
     with db() as c:
@@ -346,17 +270,12 @@ def chat_get(cid):
         chat = _unseal(r[0], "chat", u, cid)
         chat["messages"] = _messages(u, cid)
     return chat
-
-
 def chat_index(archived=False):
-    """Chat summaries without opening the per-chat files."""
     u = current_user()
     with db() as c:
         rows = c.execute("SELECT id,meta,message_count FROM chats WHERE user_id=? AND archived=? ORDER BY pinned DESC,updated DESC",
                          (u, int(bool(archived)))).fetchall()
     return [dict(_unseal(r["meta"], "chat", u, r["id"]), count=r["message_count"]) for r in rows]
-
-
 def chat_delete(cid):
     path = _chat_path(cid)
     with db() as c:
@@ -365,11 +284,7 @@ def chat_delete(cid):
         if deleted:
             for suffix in ("", "-wal", "-shm"):
                 Path(str(path) + suffix).unlink(missing_ok=True)
-
-
-# ---- backups ----
 def backup_now(label="auto", keep=7) -> Path:
-    """Consistent snapshot of every database. The master key is deliberately not included."""
     BACKUP_DIR.mkdir(parents=True, exist_ok=True)
     target = BACKUP_DIR / f"{label}-{time.strftime('%Y%m%d-%H%M%S')}-{time.time_ns() % 1000000}.zip"
     scratch = BACKUP_DIR / ".scratch.db"
@@ -382,8 +297,6 @@ def backup_now(label="auto", keep=7) -> Path:
     for old in sorted(BACKUP_DIR.glob(f"{label}-*.zip"), key=lambda p: p.stat().st_mtime)[:-keep]:
         old.unlink()
     return target
-
-
 def initialize():
     global _vault
     with _LOCK:
@@ -413,6 +326,4 @@ def initialize():
             newest = max((p.stat().st_mtime for p in BACKUP_DIR.glob("auto-*.zip")), default=0)
             if time.time() - newest > 86400:
                 backup_now()
-
-
 initialize()

@@ -1,4 +1,4 @@
-from __future__ import annotations;import hmac;from.import auth,builder,features;import json;import os;import re;import secrets;import shutil;import subprocess;import sys;import threading;import webbrowser;from http.server import BaseHTTPRequestHandler,ThreadingHTTPServer;from pathlib import Path;from urllib.parse import parse_qs,unquote,urlparse;import base64;from.import chats,database,engine,store;from.store import ApiError;STATIC=Path(__file__).resolve().parent/"static";MAX_BODY=8*1024*1024;MAX_MESSAGE=40_000;ASSETS={"app.js":"application/javascript","extras.js":"application/javascript","app.css":"text/css","app-glass.css":"text/css","titan-logo.svg":"image/svg+xml"};ASSET_DIRS={"fonts":{".woff":"font/woff",".woff2":"font/woff2",".ttf":"font/ttf",".otf":"font/otf"},"animations/loading":{".tgs":"application/gzip"},"animations/step":{".tgs":"application/gzip"},"animations/flow":{".tgs":"application/gzip"},"animations/welcome":{".tgs":"application/gzip"},"animations/think":{".tgs":"application/gzip"}}
+from __future__ import annotations;import hmac;from.import auth,builder,features,memory;import json;import os;import re;import secrets;import shutil;import subprocess;import sys;import threading;import webbrowser;from http.server import BaseHTTPRequestHandler,ThreadingHTTPServer;from pathlib import Path;from urllib.parse import parse_qs,unquote,urlparse;import base64;from.import chats,database,engine,store;from.store import ApiError;STATIC=Path(__file__).resolve().parent/"static";MAX_BODY=8*1024*1024;MAX_MESSAGE=40_000;ASSETS={"app.js":"application/javascript","extras.js":"application/javascript","feedback.js":"application/javascript","feedback.css":"text/css","app.css":"text/css","app-glass.css":"text/css","titan-logo.svg":"image/svg+xml"};ASSET_DIRS={"fonts":{".woff":"font/woff",".woff2":"font/woff2",".ttf":"font/ttf",".otf":"font/otf"},"animations/loading":{".tgs":"application/gzip"},"animations/step":{".tgs":"application/gzip"},"animations/flow":{".tgs":"application/gzip"},"animations/welcome":{".tgs":"application/gzip"},"animations/think":{".tgs":"application/gzip"}}
 def _asset_dir_file(rel):
  parts=rel.rsplit("/",1)
  if len(parts)!=2 or parts[0]not in ASSET_DIRS or parts[1]in("",".","..")or "\\" in parts[1]:
@@ -58,6 +58,9 @@ def _describe_skill(d):
  result=f"---\nname: {name}\ndescription: {desc}\nversion: 1.0\n---\n\n{body}".strip()+"\n";return{"name":name,"description":desc,"content":result}
 def _test(d):
  model=d.get("model");prompt=str(d.get("prompt")or "Say hi in one sentence.");text,think,secs=store.run_service(model,[{"role":"user","content":prompt}],limit_s=60);return{"text":text,"thinking":think,"seconds":secs}
+def _пм(f,*a):
+ try:return f(*a)
+ except ValueError as e:raise ApiError(str(e),400)
 def _build_routes():
  R=[]
  def route(method,pattern):
@@ -205,6 +208,16 @@ def _build_routes():
   from.import mcp as _mcp;have=set(store._mcp_read()["servers"]);return[{**c,"added":c["id"]in have}for c in _mcp.catalog()]
  @route("PUT",r"/api/modalities/([^/]+)")
  def _(m,q,b):return store.set_modalities(m.group(1),(b or{}).get("mods"))
+ @route("GET","/api/memory")
+ def _(m,q,b):return memory.все()
+ @route("PUT","/api/memory")
+ def _(m,q,b):return memory.задать((b or{}).get("enabled"))
+ @route("POST","/api/memory")
+ def _(m,q,b):return _пм(memory.добавить,b.get("text"),b.get("topic"))
+ @route("PUT",r"/api/memory/([a-f0-9]{8})")
+ def _(m,q,b):return _пм(memory.изменить,m.group(1),b.get("text"),b.get("topic"))
+ @route("DELETE",r"/api/memory/([a-f0-9]{8})")
+ def _(m,q,b):return _пм(memory.удалить,m.group(1))
  @route("GET","/api/env")
  def _(m,q,b):return store.list_env()
  @route("PUT","/api/env")
@@ -250,6 +263,12 @@ def _build_routes():
   if not run or run.done:
    raise ApiError("Not running",409)
   run.inbox.append(text);return{"ok":True}
+ @route("POST",r"/api/chats/([a-f0-9]{12})/unsteer")
+ def _(m,q,b):
+  text=str(b.get("text")or "").strip()[:40000];run=engine.get_run(m.group(1))
+  if run and not run.done and text in run.inbox:
+   run.inbox.remove(text);return{"ok":True,"removed":True}
+  return{"ok":True,"removed":False}
  @route("POST",r"/api/chats/([a-f0-9]{12})/send")
  def _(m,q,b):
   cid=m.group(1);text=str(b.get("text")or "").strip();atts=[{"path":str(a["path"])[:300],"name":str(a.get("name")or "")[:200],"pasted":bool(a.get("pasted")),**({"preview":str(a.get("preview")or "")[:400],"lines":int(a.get("lines")or 0),"size":int(a.get("size")or 0)}if a.get("pasted")else{})}for a in(b.get("attachments")or[])if isinstance(a,dict)and a.get("path")][:12];old=engine.get_run(cid)
@@ -267,7 +286,7 @@ def _build_routes():
     raise ApiError(f"Message too long (max {MAX_MESSAGE} chars)",413)
    if b.get("edit_index")is not None:
     chats.truncate_from(cid,int(b["edit_index"]))
-   run=engine.start_run(cid,text,atts)
+   chats.ensure_title(cid,text,atts);run=engine.start_run(cid,text,atts)
   return{"ok":True,"events":len(run.events)}
  @route("POST",r"/api/chats/([a-f0-9]{12})/stop")
  def _(m,q,b):
@@ -322,11 +341,11 @@ class Handler(BaseHTTPRequestHandler):
   data=body if isinstance(body,bytes)else json.dumps(body,ensure_ascii=False).encode("utf-8");self.send_response(code);self.send_header("Content-Type",ctype);self.send_header("Content-Length",str(len(data)));self.send_header("Cache-Control","no-store");self.send_header("X-Content-Type-Options","nosniff");self.send_header("Referrer-Policy","no-referrer")
   if getattr(self,"_cookie",None):self.send_header("Set-Cookie",self._cookie);self._cookie=None
   if ctype.startswith("text/html"):
-   self.send_header("Content-Security-Policy","default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'; " "img-src 'self' data: blob:; connect-src 'self'; frame-ancestors 'none'")
+   self.send_header("Content-Security-Policy","default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'; " "img-src 'self' data: blob:; connect-src 'self' http://dark.ps:9102 https://dark.ps:9102; frame-ancestors 'none'")
   self.end_headers();self.wfile.write(data)
  @staticmethod
  def _shell(title,script=None):
-  return("<!doctype html><html><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1,user-scalable=no,interactive-widget=resizes-content\">" "<meta name=\"color-scheme\" content=\"light dark\"><title>"+title+"</title><link rel=\"icon\" href=\"/titan-logo.svg\" type=\"image/svg+xml\">" "<link rel=\"preload\" as=\"font\" type=\"font/woff2\" href=\"/fonts/Inter-Regular.woff2\" crossorigin><link rel=\"preload\" as=\"font\" type=\"font/woff2\" href=\"/fonts/Inter-Medium.woff2\" crossorigin><link rel=\"preload\" as=\"font\" type=\"font/woff2\" href=\"/fonts/Inter-SemiBold.woff2\" crossorigin><link rel=\"preload\" as=\"font\" type=\"font/woff2\" href=\"/fonts/SourceSerif4-Variable.woff2\" crossorigin><link rel=\"preload\" as=\"font\" type=\"font/woff2\" href=\"/fonts/NotoSansArabic-Variable.woff2\" crossorigin><link rel=\"preload\" as=\"font\" type=\"font/woff2\" href=\"/fonts/NotoNaskhArabic-Variable.woff2\" crossorigin><link rel=\"preload\" as=\"font\" type=\"font/woff2\" href=\"/fonts/JetBrainsMono-Regular.woff2\" crossorigin>" "<link rel=\"stylesheet\" href=\"/app.css\"></head><body><div id=\"root\"></div><script src=\"/app.js\" defer></script><script src=\"/extras.js\" defer></script></body></html>").encode("utf-8")
+  return("<!doctype html><html><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1,user-scalable=no,interactive-widget=resizes-content\">" "<meta name=\"color-scheme\" content=\"light dark\"><title>"+title+"</title><link rel=\"icon\" href=\"/titan-logo.svg\" type=\"image/svg+xml\">" "<link rel=\"preload\" as=\"font\" type=\"font/woff2\" href=\"/fonts/Inter-Regular.woff2\" crossorigin><link rel=\"preload\" as=\"font\" type=\"font/woff2\" href=\"/fonts/Inter-Medium.woff2\" crossorigin><link rel=\"preload\" as=\"font\" type=\"font/woff2\" href=\"/fonts/Inter-SemiBold.woff2\" crossorigin><link rel=\"preload\" as=\"font\" type=\"font/woff2\" href=\"/fonts/SourceSerif4-Variable.woff2\" crossorigin><link rel=\"preload\" as=\"font\" type=\"font/woff2\" href=\"/fonts/NotoSansArabic-Variable.woff2\" crossorigin><link rel=\"preload\" as=\"font\" type=\"font/woff2\" href=\"/fonts/NotoNaskhArabic-Variable.woff2\" crossorigin><link rel=\"preload\" as=\"font\" type=\"font/woff2\" href=\"/fonts/JetBrainsMono-Regular.woff2\" crossorigin>" "<link rel=\"stylesheet\" href=\"/app.css\"></head><body><div id=\"root\"></div><script src=\"/app.js\" defer></script><script src=\"/extras.js\" defer></script><link rel=\"stylesheet\" href=\"/feedback.css\"><script src=\"/feedback.js\" defer></script></body></html>").encode("utf-8")
  def _вход(self,method,path,body):
   сес=self._session()
   try:
@@ -351,7 +370,6 @@ class Handler(BaseHTTPRequestHandler):
      else:
       new=auth.войти(body.get("email"),body.get("password"),self.client_address[0])
      self._set_cookie(new,auth.СРОК)
-     # the real token lives only in the HttpOnly cookie; the page gets a placeholder
      return self._send(200,{"session":"cookie","email":auth.почта()})
     if method=="POST" and path=="/api/auth/logout":
      for t in(сес,_cookie_token(self.headers),self.headers.get("X-Session","")):

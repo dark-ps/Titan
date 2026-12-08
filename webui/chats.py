@@ -36,7 +36,7 @@ def update_chat(cid:str,d:dict)->dict:
  with _lock:
   c=_read(cid)
   if "title" in d:
-   c["title"]=str(d["title"]or "").strip()[:120]
+   c["title"]=str(d["title"]or "").strip()[:120];c["title_user"]=bool(c["title"])
   if "pinned" in d:
    c["pinned"]=bool(d["pinned"])
   if "archived" in d:
@@ -54,7 +54,7 @@ def update_chat(cid:str,d:dict)->dict:
   if "thinking" in d:
    c["thinking"]=bool(d["thinking"])
   if "effort" in d:
-   e=str(d["effort"]or "medium").lower();c["effort"]=e if e in("low","medium","high","max")else "medium"
+   e=str(d["effort"]or "medium").lower();c["effort"]=e if e in("minimal","low","medium","high","xhigh","max")else "medium"
   _write(c);return c
 def delete_chat(cid:str)->dict:
  _path(cid)
@@ -66,6 +66,18 @@ def add_message(cid:str,msg:dict)->dict:
   if not c.get("title")and msg.get("role")=="user":
    c["title"]=auto_title(msg.get("text","")or ", ".join(str(a.get("name")or a.get("path",""))for a in msg.get("attachments")or[]))
   _write(c);return msg
+def ensure_title(cid:str,text:str="",atts=None)->None:
+ with _lock:
+  c=_read(cid)
+  if c.get("title"):return
+  c["title"]=auto_title(text or ", ".join(str(a.get("name")or a.get("path",""))for a in atts or[]));_write(c)
+def set_ai_title(cid:str,title:str,turns:int)->bool:
+ with _lock:
+  c=_read(cid)
+  if c.get("title_user"):return False
+  c["title_ai_turn"]=turns
+  if title and title!=c.get("title"):c["title"]=title[:120]
+  _write(c);return True
 def truncate_from(cid:str,index:int)->dict:
  with _lock:
   c=_read(cid)
@@ -74,8 +86,8 @@ def truncate_from(cid:str,index:int)->dict:
   return c
 def auto_title(text:str)->str:
  t=re.sub(r"\s+"," ",re.sub(r"```.*?```"," ",text or "",flags=re.S)).strip();t=re.sub(r"^(please|pls|\u0644\u0648 \u0633\u0645\u062d\u062a|\u0645\u0646 \u0641\u0636\u0644\u0643|\u0645\u0645\u0643\u0646|\u0627\u0631\u064a\u062f|\u0623\u0631\u064a\u062f|\u0627\u0646\u064a \u0627\u0631\u064a\u062f|\u0627\u0628\u064a|\u0623\u0628\u064a)\s+","",t,flags=re.I)
- if len(t)>52:
-  cut=t[:52].rsplit(" ",1)[0];t=(cut or t[:52])+"…"
+ if len(t)>30:
+  cut=t[:30].rsplit(" ",1)[0];t=(cut or t[:30]).rstrip(" ,.;:-")
  return t or "New chat"
 def clean_project(name,create=True)->str:
  name=str(name or "").strip().strip(".")

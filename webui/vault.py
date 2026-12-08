@@ -1,5 +1,4 @@
 from __future__ import annotations
-
 import ctypes
 import ctypes.util
 import hashlib
@@ -7,19 +6,13 @@ import hmac
 import os
 import sys
 from pathlib import Path
-
 from . import crypto
-
 try:
     from cryptography.hazmat.primitives.ciphers.aead import AESGCM, ChaCha20Poly1305
 except Exception:
     AESGCM = ChaCha20Poly1305 = None
-
-
 class VaultError(RuntimeError):
     pass
-
-
 def _load_libcrypto():
     names = [ctypes.util.find_library("crypto")]
     if sys.platform == "win32":
@@ -43,11 +36,7 @@ def _load_libcrypto():
         except (OSError, AttributeError):
             continue
     return None
-
-
 _LIB = None if AESGCM else _load_libcrypto()
-
-
 def _openssl_gcm(key: bytes, nonce: bytes, data: bytes, aad: bytes, encrypt: bool) -> bytes:
     if _LIB is None:
         raise VaultError("AES-256-GCM is unavailable: install OpenSSL (libcrypto) or 'cryptography'")
@@ -59,11 +48,9 @@ def _openssl_gcm(key: bytes, nonce: bytes, data: bytes, aad: bytes, encrypt: boo
     ctx = _LIB.EVP_CIPHER_CTX_new()
     if not ctx:
         raise VaultError("OpenSSL context failed")
-
     def check(result):
         if result != 1:
             raise VaultError("authentication or cipher failure")
-
     try:
         n = ctypes.c_int(0)
         out = ctypes.create_string_buffer(len(data) + 32)
@@ -73,25 +60,21 @@ def _openssl_gcm(key: bytes, nonce: bytes, data: bytes, aad: bytes, encrypt: boo
         check(_LIB.EVP_CipherUpdate(ctx, out, ctypes.byref(n), data, len(data)))
         size = n.value
         if not encrypt:
-            check(_LIB.EVP_CIPHER_CTX_ctrl(ctx, 0x11, 16, ctypes.create_string_buffer(tag, 16)))  # SET_TAG
+            check(_LIB.EVP_CIPHER_CTX_ctrl(ctx, 0x11, 16, ctypes.create_string_buffer(tag, 16)))
         check(_LIB.EVP_CipherFinal_ex(ctx, ctypes.byref(out, size), ctypes.byref(n)))
         result = out.raw[: size + n.value]
         if encrypt:
             t = ctypes.create_string_buffer(16)
-            check(_LIB.EVP_CIPHER_CTX_ctrl(ctx, 0x10, 16, t))  # GET_TAG
+            check(_LIB.EVP_CIPHER_CTX_ctrl(ctx, 0x10, 16, t))
             result += t.raw
         return result
     finally:
         _LIB.EVP_CIPHER_CTX_free(ctx)
-
-
 def gcm_seal(key: bytes, data: bytes, aad: bytes) -> bytes:
     nonce = os.urandom(12)
     if AESGCM:
         return nonce + AESGCM(key).encrypt(nonce, data, aad)
     return nonce + _openssl_gcm(key, nonce, data, aad, True)
-
-
 def gcm_open(key: bytes, blob: bytes, aad: bytes) -> bytes:
     nonce, body = blob[:12], blob[12:]
     try:
@@ -102,8 +85,6 @@ def gcm_open(key: bytes, blob: bytes, aad: bytes) -> bytes:
         raise
     except Exception:
         raise VaultError("authentication failed")
-
-
 class Vault:
     def __init__(self, key_file: Path, may_create: bool):
         if not key_file.exists():
@@ -125,10 +106,8 @@ class Vault:
         sub = lambda label: hmac.new(master, label, hashlib.sha256).digest()
         self._data, self._inner, self._outer, self._mac = (sub(x) for x in (b"data", b"inner", b"outer", b"mac"))
         gcm_seal(self._data, b"probe", b"")
-
     def seal(self, data: bytes, context: str) -> bytes:
         return b"A1" + gcm_seal(self._data, data, context.encode())
-
     def seal_secret(self, data: bytes, context: str) -> bytes:
         aad = context.encode()
         inner = gcm_seal(self._inner, data, aad)
@@ -136,7 +115,6 @@ class Vault:
             nonce = os.urandom(12)
             return b"S1" + nonce + ChaCha20Poly1305(self._outer).encrypt(nonce, inner, aad)
         return b"S1" + crypto.aead_seal(self._outer, inner, aad)
-
     def open(self, blob: bytes, context: str) -> bytes:
         aad, kind, body = context.encode(), blob[:2], blob[2:]
         if kind == b"A1":
@@ -151,6 +129,5 @@ class Vault:
                 raise VaultError("authentication failed")
             return gcm_open(self._inner, inner, aad)
         raise VaultError("unknown ciphertext format")
-
     def mac(self, data: bytes) -> str:
         return hmac.new(self._mac, data, hashlib.sha256).hexdigest()

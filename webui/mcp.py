@@ -1,4 +1,4 @@
-from __future__ import annotations;import base64;import json;import mimetypes;import os;import queue;import re;import shutil;import subprocess;import threading;import time;import urllib.error;import urllib.request;import uuid;from pathlib import Path;from urllib.parse import urljoin,urlparse;PROTOCOL="2025-06-18";CONNECT_TIMEOUT=45;CALL_TIMEOUT=120;MAX_TEXT=60_000
+from __future__ import annotations;import base64;import json;import mimetypes;import os;import queue;import re;import shutil;import subprocess;import threading;import time;import urllib.error;import urllib.request;import uuid;from pathlib import Path;from urllib.parse import urljoin,urlparse;PROTOCOL="2025-06-18";CONNECT_TIMEOUT=120;CALL_TIMEOUT=120;MAX_TEXT=60_000
 class McpError(Exception):
  pass
 class _Base:
@@ -187,24 +187,38 @@ class _Fallback(Exception):
 class Server:
  def __init__(self,name,cfg):
   self.name,self.cfg=name,cfg;self.state="connecting";self.error="";self.tools:list[dict]=[];self.client:_Base|None=None;self.info={};self.t0=time.time();self._stop=threading.Event();threading.Thread(target=self._boot,daemon=True,name=f"mcp-boot-{name}").start()
+ def _connect(self):
+  c=self.cfg
+  if c.get("url"):
+   cl=_Http(self.name,c["url"],c.get("headers"))
+  else:
+   cl=_Stdio(self.name,c.get("command",""),_subst(c.get("args",[])),c.get("env"))
+  self.client=cl;r=cl.request("initialize",{"protocolVersion":PROTOCOL,"capabilities":{},"clientInfo":{"name":"titan","version":"1.0"}},CONNECT_TIMEOUT);self.info=(r or{}).get("serverInfo",{});cl.notify("notifications/initialized");tools,cursor=[],None
+  for _ in range(20):
+   res=cl.request("tools/list",{"cursor":cursor}if cursor else{},CONNECT_TIMEOUT)or{};tools+=res.get("tools",[]);cursor=res.get("nextCursor")
+   if not cursor:
+    break
+  self.tools=[t for t in tools if isinstance(t,dict)and t.get("name")]
  def _boot(self):
-  try:
-   c=self.cfg
-   if c.get("url"):
-    cl=_Http(self.name,c["url"],c.get("headers"))
-   else:
-    cl=_Stdio(self.name,c.get("command",""),_subst(c.get("args",[])),c.get("env"))
-   self.client=cl;r=cl.request("initialize",{"protocolVersion":PROTOCOL,"capabilities":{},"clientInfo":{"name":"titan","version":"1.0"}},CONNECT_TIMEOUT);self.info=(r or{}).get("serverInfo",{});cl.notify("notifications/initialized");tools,cursor=[],None
-   for _ in range(20):
-    res=cl.request("tools/list",{"cursor":cursor}if cursor else{},CONNECT_TIMEOUT)or{};tools+=res.get("tools",[]);cursor=res.get("nextCursor")
-    if not cursor:
+  err=None
+  for attempt in(1,2):
+   try:
+    self._connect();self.state="ready" if not self._stop.is_set()else "stopped";return
+   except Exception as e:
+    tail=""
+    if self.client and getattr(self.client,"stderr_tail",None):
+     tail=" — "+" | ".join(self.client.stderr_tail[-2:])
+    err=(str(e)+tail)[:400]
+    if self.client:
+     try:
+      self.client.close()
+     except Exception:
+      pass
+     self.client=None
+    if attempt==2 or self._stop.is_set()or isinstance(e,McpError)and "Command not found" in str(e):
      break
-   self.tools=[t for t in tools if isinstance(t,dict)and t.get("name")];self.state="ready" if not self._stop.is_set()else "stopped"
-  except Exception as e:
-   self.state="error";tail=""
-   if self.client and getattr(self.client,"stderr_tail",None):
-    tail=" — "+" | ".join(self.client.stderr_tail[-2:])
-   self.error=(str(e)+tail)[:400]
+    time.sleep(1)
+  self.state="stopped" if self._stop.is_set()else "error";self.error=err or ""
  def call(self,tool,args):
   if self.state!="ready" or not self.client:
    raise McpError(f"{self.name} is {self.state}"+(f": {self.error}" if self.error else ""))
@@ -304,7 +318,7 @@ class WebMcp:
    cfg={}
   with self._lock:
    for name in list(self.servers):
-    if name not in cfg or cfg[name].get("disabled")or cfg[name]!=self.servers[name].cfg:
+    if name not in cfg or cfg[name].get("disabled")or cfg[name]!=self.servers[name].cfg or self.servers[name].state=="error":
      self.servers.pop(name).stop()
    for name,c in cfg.items():
     if name not in self.servers and not c.get("disabled"):

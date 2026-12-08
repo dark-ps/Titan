@@ -1,5 +1,4 @@
 from __future__ import annotations
-
 import io
 import json
 import re
@@ -7,10 +6,7 @@ import sqlite3
 import time
 import zipfile
 from pathlib import Path
-
 from . import database as d
-
-
 def _sources():
     old_data = d.APP_DIR / "data"
     older = d.ROOT / "webui_data"
@@ -21,12 +17,8 @@ def _sources():
     files += sorted((older / "chats").glob("*.json"))
     files.append(d.ROOT / "MCP" / "mcp.json")
     return old_data, older, [f for f in files if f.is_file()]
-
-
 def _read(path: Path):
     return json.loads(path.read_text(encoding="utf-8"))
-
-
 def _rows(path: Path, table: str):
     if not path.is_file():
         return []
@@ -38,8 +30,6 @@ def _rows(path: Path, table: str):
         return [dict(r) for r in c.execute(f"SELECT * FROM {table}")]
     finally:
         c.close()
-
-
 def _backup(files):
     buffer = io.BytesIO()
     with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as z:
@@ -50,8 +40,6 @@ def _backup(files):
     d._chmod(target, 0o600)
     if d.vault().open(target.read_bytes(), "legacy-backup") != buffer.getvalue():
         raise RuntimeError("legacy backup verification failed")
-
-
 def _snapshots(old_data: Path):
     old = old_data / "snapshots"
     if not old.is_dir():
@@ -64,8 +52,6 @@ def _snapshots(old_data: Path):
     for folder in sorted([p for p in old.rglob("*") if p.is_dir()], reverse=True) + [old]:
         if not any(folder.iterdir()):
             folder.rmdir()
-
-
 def run():
     old_data, older, files = _sources()
     _snapshots(old_data)
@@ -99,10 +85,8 @@ def run():
             skills[name] = (text, m.group(1).strip() if m else "", time.time(), time.time())
     for r in _rows(app, "user_skills"):
         skills[r["name"]] = (r["content"], r["description"], r["created"], r["updated"])
-
     admin = _read(old_data / "admin.json") if (old_data / "admin.json").is_file() else None
     sessions = _read(old_data / "sessions.json") if (old_data / "sessions.json").is_file() else {}
-
     with d.as_user(u), d.transaction() as c:
         if admin and not c.execute("SELECT pw_hash FROM users WHERE id=?", (u,)).fetchone()[0]:
             pw = f"pbkdf2${int(admin.get('iter', 240000))}${admin['salt']}${admin['hash']}"
@@ -125,7 +109,6 @@ def run():
                     raise RuntimeError(f"Verification failed for chat {cid}; nothing was deleted")
         for r in _rows(old_data / "features.db", "rolls"):
             c.execute("INSERT OR IGNORE INTO rolls VALUES(?,?,?,?,?)", (r["ip"], r["at"], r["show"], r["picks"], r["visits"]))
-
     for f in files:
         f.unlink()
     for folder in (older / "chats", older, old_data):
