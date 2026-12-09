@@ -410,6 +410,9 @@ class Run:
    if ev["path"]not in[f["path"]for f in self.files]:
     self.files.append({"path":ev["path"],"action":ev["action"]})
  def emit(self,k:str,**kw):
+  if k=="file":
+   if kw.get("path") not in [f["path"] for f in self.files]:self.files.append({"path":kw.get("path"),"action":kw.get("action")})
+   return
   if k=="think" and not self.thinking:
    return
   if k=="close" and self.blocks and self.blocks[-1]["type"]=="think" and not self.thinking:
@@ -491,6 +494,13 @@ class Run:
    if isinstance(b.get("text"),str):
     b["text"]=redact(b["text"])
   self.error=redact(self.error);text=redact(self.final_text or "\n\n".join(b["text"]for b in self.blocks if b["type"]=="text").strip())
+  rx=re.compile(r"<attach>(.*?)</attach>",re.S)
+  want=[x.strip() for m in rx.findall("\n".join([text]+[b["text"] for b in self.blocks if isinstance(b.get("text"),str)])) for x in re.split(r"[,\n]",m) if x.strip()]
+  text=rx.sub("",text).strip()
+  for b in self.blocks:
+   if isinstance(b.get("text"),str):b["text"]=rx.sub("",b["text"]).strip()
+  ws=getattr(self,"_ws",None);made={f["path"]:f for f in self.files}
+  self.files=[made.get(p,{"path":p,"action":"write"}) for p in dict.fromkeys(want) if ws and (ws/p).resolve().is_relative_to(ws.resolve()) and (ws/p).is_file()]
   try:
    if self.blocks or self.error:
     chats.add_message(self.chat_id,{"role":"assistant","text":text,"blocks":self.blocks,"files":self.files,"status":status,"error":self.error,"secs":round(secs,1),"tokens":int(getattr(self,"tokens",0)),"model":getattr(self,"model_name","")})
@@ -542,7 +552,7 @@ class Run:
   user_msg=_with_files(user_text,self.attachments if not self.regen else None)
   if self.regen:
    last=chat["messages"][-1]if chat["messages"]else None;user_msg=_with_files(user_text,(last or{}).get("attachments"))
-  self._chat=chat;sysmsg=self._system_prompt(C,ctx,ws,user_text,model);msgs=[{"role":"system","content":sysmsg}]+history+[{"role":"user","content":user_msg}];self.tokens=getattr(self,"tokens",0)+_est_tokens(user_msg)
+  self._chat=chat;sysmsg=self._system_prompt(C,ctx,ws,user_text,model)+"\n\nFILE DELIVERY: no file is attached automatically. To hand files to the user, end your FINAL answer with <attach>relative/path, other/path</attach> listing exactly the files they should receive. Omit it to attach nothing.";self._ws=ws;msgs=[{"role":"system","content":sysmsg}]+history+[{"role":"user","content":user_msg}];self.tokens=getattr(self,"tokens",0)+_est_tokens(user_msg)
   try:
    C.mem.чс("user",user_text,str(ws));D.мк.добавить("user",user_text,str(ws))
    if ctx.edb is not None:
