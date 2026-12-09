@@ -226,7 +226,13 @@ def _build_routes():
  def _(m,q,b):return store.delete_env(m.group(1))
  @route("GET","/api/app/boot")
  def _(m,q,b):
-  eng=engine.engine_status();return{"engine":eng,"models":store.list_models(),"local":store.list_local(),"projects":chats.list_projects(),"running":engine.running_ids(),"default_model":engine._default_model(),"link":store.link_status()}
+  eng=engine.engine_status();return{"engine":eng,"models":store.list_models(),"local":store.list_local(),"projects":chats.list_projects(),"running":engine.running_ids(),"default_model":engine._default_model(),"link":store.link_status(),"ui_glass":database.settings_get("ui_glass",False)is True}
+ @route("GET","/api/prefs")
+ def _(m,q,b):return{"ui_glass":database.settings_get("ui_glass",False)is True}
+ @route("PUT","/api/prefs")
+ def _(m,q,b):
+  if isinstance(b,dict)and"ui_glass"in b:database.settings_set("ui_glass",b["ui_glass"]is True)
+  return{"ui_glass":database.settings_get("ui_glass",False)is True}
  @route("POST","/api/app/warm")
  def _(m,q,b):
   engine.warm_up();return{"ok":True}
