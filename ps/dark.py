@@ -1632,6 +1632,10 @@ def _json_objects_robust(text):
     return candidates
 
 def _find_tool_payload(text):
+    m=re.search(r'(?m)^[ \t`]*([a-z]+(?:_[a-z]+)+)[ \t]*:[ \t]*(?=\{)',str(text or ''))
+    if m:
+        try:return {'tool':m.group(1),'arguments':json.JSONDecoder(strict=False).raw_decode(str(text)[m.end():])[0]}
+        except ValueError:pass
     keys_tool={'tool','tool_name','command_name','action','name','function','mcp_tool','skill_name'}
     def walk(x,depth=0):
         if depth>8:return None
