@@ -49,6 +49,11 @@ MAIN_MIGRATIONS = [
     CREATE TABLE rolls(ip TEXT PRIMARY KEY, at REAL, show INTEGER, picks TEXT, visits INTEGER);
     CREATE TABLE app_state(key TEXT PRIMARY KEY, value TEXT NOT NULL);
     """,
+    """
+    CREATE TABLE shares(token TEXT PRIMARY KEY, kind TEXT NOT NULL, user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        chat_id TEXT, project TEXT NOT NULL DEFAULT '', path TEXT NOT NULL DEFAULT '', created REAL NOT NULL);
+    CREATE INDEX ix_shares_owner ON shares(user_id,kind,chat_id);
+    """
 ]
 CHAT_MIGRATIONS = [
     "CREATE TABLE messages(seq INTEGER PRIMARY KEY, mac TEXT NOT NULL, body BLOB NOT NULL);",
@@ -327,3 +332,38 @@ def initialize():
             if time.time() - newest > 86400:
                 backup_now()
 initialize()
+
+def share_create(kind, chat_id="", project="", path=""):
+    import secrets
+    u = current_user()
+    with transaction() as c:
+        r = c.execute("SELECT token FROM shares WHERE user_id=? AND kind=? AND COALESCE(chat_id,'')=? AND project=? AND path=?",
+                      (u, kind, chat_id or "", project or "", path or "")).fetchone()
+        if r:
+            return r[0]
+        token = secrets.token_urlsafe(18)
+        c.execute("INSERT INTO shares VALUES(?,?,?,?,?,?,?)", (token, kind, u, chat_id or None, project or "", path or "", time.time()))
+        return token
+def share_get(token):
+    if not re.fullmatch(r"[A-Za-z0-9_-]{16,64}", str(token or "")):
+        return None
+    with db() as c:
+        r = c.execute("SELECT * FROM shares WHERE token=?", (token,)).fetchone()
+        return dict(r) if r else None
+def share_find(kind, chat_id="", project="", path=""):
+    with db() as c:
+        r = c.execute("SELECT token FROM shares WHERE user_id=? AND kind=? AND COALESCE(chat_id,'')=? AND project=? AND path=?",
+                      (current_user(), kind, chat_id or "", project or "", path or "")).fetchone()
+        return r[0] if r else None
+_DEAD = "CREATE TABLE IF NOT EXISTS shares_dead(token TEXT PRIMARY KEY, revoked REAL)"
+def share_revoke(kind, chat_id="", project="", path=""):
+    where = " FROM shares WHERE user_id=? AND kind=? AND COALESCE(chat_id,'')=? AND project=? AND path=?"
+    args = (current_user(), kind, chat_id or "", project or "", path or "")
+    with transaction() as c:
+        c.execute(_DEAD)
+        c.execute("INSERT OR IGNORE INTO shares_dead SELECT token, ?" + where, (time.time(),) + args)
+        c.execute("DELETE" + where, args)
+def share_dead(token):
+    with transaction() as c:
+        c.execute(_DEAD)
+        return c.execute("SELECT 1 FROM shares_dead WHERE token=?", (str(token),)).fetchone() is not None

@@ -98,6 +98,8 @@ def clean_project(name,create=True)->str:
   raise ApiError("Bad project name",400)
  if create:
   (PROJECTS/name).mkdir(parents=True,exist_ok=True)
+  try:(PROJECTS/name/".titan-project").touch()
+  except OSError:pass
  return name
 def workspace_for(project:str="")->Path:
  PROJECTS.mkdir(parents=True,exist_ok=True);name=clean_project(project,create=True)if project else "";return(PROJECTS/name).resolve()if name else PROJECTS.resolve()
@@ -107,7 +109,7 @@ def list_projects()->list:
   counts[c["project"]]=counts.get(c["project"],0)+1
  rows=[]
  for d in sorted(PROJECTS.iterdir(),key=lambda p:p.name.lower()):
-  if d.is_dir()and not d.name.startswith("."):
+  if d.is_dir()and not d.name.startswith(".")and(d.name in counts or(d/".titan-project").exists()or(d/".darkps").exists()):
    rows.append({"name":d.name,"chats":counts.get(d.name,0)})
  return rows
 def create_project(name:str)->dict:
@@ -156,12 +158,12 @@ def safe_path(project:str,rel:str)->Path:
   raise ApiError("Path is outside the workspace",403)
  return p
 def tree(project:str,limit:int=1500)->list:
- base=workspace_for(project);out=[]
+ base=workspace_for(project);out=[];real={x["name"]for x in list_projects()}if not project else set()
  for p in sorted(base.rglob("*"),key=lambda x:(str(x.parent).lower(),x.is_file(),x.name.lower())):
   rel=p.relative_to(base)
-  if any(part in _SKIP_DIRS or part.startswith(".darkps")for part in rel.parts):
+  if any(part in _SKIP_DIRS or part.startswith((".darkps",".titan"))for part in rel.parts):
    continue
-  if not project and rel.parts and(base/rel.parts[0]).is_dir()and len(rel.parts)>=1 and(base/rel.parts[0]).name in{x["name"]for x in list_projects()}:
+  if not project and rel.parts and rel.parts[0]in real:
    continue
   try:
    st=p.stat()
@@ -171,14 +173,20 @@ def tree(project:str,limit:int=1500)->list:
   if len(out)>=limit:
    break
  return out
-TEXT_EXT={".py",".txt",".md",".json",".js",".ts",".jsx",".tsx",".html",".css",".yml",".yaml",".toml",".ini",".cfg",".sh",".bat",".ps1",".sql",".csv",".xml",".c",".h",".cpp",".java",".go",".rs",".php",".rb",".kt",".swift",".env",".log",".svg",".lua",".dart",".mk",".gradle"};IMG_EXT={".png",".jpg",".jpeg",".gif",".webp",".bmp",".svg",".ico"}
+TEXT_EXT={".py",".txt",".md",".json",".js",".ts",".jsx",".tsx",".html",".css",".yml",".yaml",".toml",".ini",".cfg",".sh",".bat",".ps1",".sql",".csv",".xml",".c",".h",".cpp",".java",".go",".rs",".php",".rb",".kt",".swift",".env",".log",".svg",".lua",".dart",".mk",".gradle"};IMG_EXT={".png",".jpg",".jpeg",".gif",".webp",".bmp",".svg",".ico"};VIDEO_EXT={".mp4",".m4v",".webm",".mov",".mkv",".ogv"};AUDIO_EXT={".mp3",".m4a",".aac",".wav",".ogg",".oga",".opus",".flac"};ARCH_EXT={".zip",".jar",".apk",".docx",".xlsx",".pptx"};
+def kind_of(name:str)->str:
+ e=Path(name).suffix.lower()
+ return "image" if e in IMG_EXT else "video" if e in VIDEO_EXT else "audio" if e in AUDIO_EXT else "pdf" if e==".pdf" else "docx" if e==".docx" else "archive" if e in ARCH_EXT or e in{".tar",".gz",".tgz",".7z",".rar",".bz2",".xz"} else ""
 def read_file(project:str,rel:str,limit:int=400_000)->dict:
  p=safe_path(project,rel)
  if not p.is_file():
   raise ApiError("File not found",404)
  ext=p.suffix.lower();size=p.stat().st_size
- if ext in IMG_EXT:
+ if ext in IMG_EXT and ext!=".svg":
   return{"kind":"image","name":p.name,"size":size}
+ k=None if ext==".svg" else kind_of(p.name)
+ if k:
+  return{"kind":k,"name":p.name,"size":size}
  if ext not in TEXT_EXT and size>0:
   head=p.read_bytes()[:2048]
   if b"\x00" in head:
@@ -198,3 +206,81 @@ def delete_file(project:str,rel:str)->dict:
  elif p.exists():
   p.unlink()
  return{"ok":True}
+
+def zip_entries(project:str,rel:str,limit:int=500)->dict:
+ import zipfile
+ p=safe_path(project,rel)
+ if not p.is_file():
+  raise ApiError("File not found",404)
+ try:
+  with zipfile.ZipFile(p)as z:
+   infos=z.infolist();items=[{"name":i.filename,"size":i.file_size,"dir":i.is_dir()}for i in infos[:limit]]
+   return{"items":items,"count":len(infos),"truncated":len(infos)>limit,"packed":sum(i.compress_size for i in infos),"size":sum(i.file_size for i in infos)}
+ except zipfile.BadZipFile:
+  raise ApiError("Not a readable zip archive",400)
+
+# ---- sharing -------------------------------------------------------------------------------
+def _share(token:str,kind:str)->dict:
+ sh=store.database.share_get(token)
+ if not sh or sh["kind"]!=kind:
+  raise _gone(token)
+ return sh
+def _gone(token:str)->ApiError:
+ if store.database.share_dead(token):
+  return ApiError("Access denied: this link was revoked",403)
+ return ApiError("This link doesn't exist or was removed",404)
+def share_chat_state(cid:str)->dict:
+ _read(cid);return{"token":store.database.share_find("chat",cid)}
+def _file_key(project:str,rel:str):
+ project=clean_project(project,create=False);p=safe_path(project,rel)
+ return project,p.relative_to(workspace_for(project)).as_posix()
+def share_file_state(project:str,rel:str)->dict:
+ project,rel=_file_key(project,rel);return{"token":store.database.share_find("file","",project,rel)}
+def share_file_off(project:str,rel:str)->dict:
+ project,rel=_file_key(project,rel);store.database.share_revoke("file","",project,rel);return{"ok":True}
+def share_chat(cid:str)->dict:
+ _read(cid);return{"token":store.database.share_create("chat",cid)}
+def unshare_chat(cid:str)->dict:
+ _read(cid);store.database.share_revoke("chat",cid);return{"ok":True}
+def share_file_make(project:str,rel:str)->dict:
+ project=clean_project(project,create=False);p=safe_path(project,rel)
+ if not p.is_file():
+  raise ApiError("File not found",404)
+ return{"token":store.database.share_create("file","",project,p.relative_to(workspace_for(project)).as_posix())}
+def _owner_chat(sh:dict)->dict:
+ with store.database.as_user(sh["user_id"]):
+  c=store.database.chat_get(sh["chat_id"])
+ if not c:
+  raise ApiError("This chat was deleted by its owner",404)
+ return c
+def shared_view(token:str)->dict:
+ sh=store.database.share_get(token)
+ if not sh:
+  raise _gone(token)
+ if sh["kind"]=="chat":
+  c=_owner_chat(sh);msgs=[]
+  for m in c.get("messages")or[]:
+   m=dict(m);m.pop("trace",None);msgs.append(m)
+  return{"kind":"chat","chat":{"id":"","title":c.get("title")or "","model":c.get("model")or "","messages":msgs,"created":c.get("created",0),"updated":c.get("updated",0),"shared":True}}
+ p=safe_path(sh["project"],sh["path"])
+ if not p.is_file():
+  raise ApiError("This file was removed by its owner",404)
+ d=read_file(sh["project"],sh["path"]);d.update(name=p.name,path=sh["path"],size=p.stat().st_size,kind2=kind_of(p.name));d["kind_of"]=d.get("kind");return{"kind":"file","file":d}
+def shared_path(token:str)->Path:
+ sh=_share(token,"file");p=safe_path(sh["project"],sh["path"])
+ if not p.is_file():
+  raise ApiError("This file was removed by its owner",404)
+ return p
+def shared_zip(token:str)->dict:
+ sh=_share(token,"file");return zip_entries(sh["project"],sh["path"])
+def shared_add(token:str)->dict:
+ sh=store.database.share_get(token)
+ if not sh:
+  raise _gone(token)
+ if sh["kind"]=="chat":
+  src=_owner_chat(sh);now=time.time();c=create_chat("",src.get("model")or "",src.get("mode")or "")
+  c.update(title=src.get("title")or "",messages=[dict(m)for m in src.get("messages")or[]],created=now,updated=now,from_share=True)
+  with _lock:
+   _write(c)
+  return{"kind":"chat","id":c["id"]}
+ p=safe_path(sh["project"],sh["path"]);r=save_upload("",p.name,p.read_bytes());return{"kind":"file","path":r["path"]}

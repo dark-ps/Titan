@@ -9093,7 +9093,7 @@ https://github.com/highlightjs/highlight.js/issues/2277`), ne = z, W = G), q ===
     }
   }, ko = class extends Error {
     constructor(t, n, a = false) {
-      super(t), this.status = n, this.network = a;
+      super(window.psPre ? window.psPre(t) : t), this.status = n, this.network = a;
     }
   };
   async function Q(e, t = "GET", n) {
@@ -9286,7 +9286,7 @@ https://github.com/highlightjs/highlight.js/issues/2277`), ne = z, W = G), q ===
   }, X2 = $("panel-left"), K2 = $("square-pen"), xa = $("search"), V2 = $("camera"), F2 = $("message-square"), JA = $("shapes"), Q2 = $("ellipsis"), Gl = $("pencil"), cn = $("trash-2"), Yl = $("settings"), Wn = $("chevron-down"), ea = $("chevron-right"), WA = $("chevron-up"), rs = $("chevron-left"), Vc = $("download"), ul = $("plus"), P2 = $("sliders-horizontal"), Fc = $("arrow-up"), J2 = $("arrow-down"), eM = $("square"), jl = $("file-text"), W2 = $("file-code"), tM = $("file"), bt = $("x"), nt = $("check"), Qc = $("image"), cs = $("loader-circle"), Zl = $("copy"), Ao = $("refresh-cw"), nM = $("thumbs-up"), aM = $("thumbs-down"), lM = $("terminal"), Qp = $("square-terminal"), Mo = $("wrench"), Co = $("shield-check"), LT = $("circle-check"), ey = $("circle-x"), Pc = $("circle-help"), Jc = $("triangle-alert"), Xl = $("folder"), Pp = $("folder-open"), ty = $("folder-plus"), Jp = $("folder-x"), iM = $("folder-tree"), ny = $("pin"), Wp = $("archive"), Oo = $("plug"), Kl = $("book-open"), sM = $("scroll-text"), oM = $("server"), Wc = $("key-round"), ay = $("star"), ly = $("arrow-right"), iy = $("bot"), sy = $("cpu"), rM = $("palette"), oy = $("user"), cM = $("info"), ry = $("eye"), uM = $("eye-off"), cy = $("code-xml"), eh = $("arrow-up-right"), dM = $("external-link"), uy = $("sparkles"), dy = $("brain"), fy = $("zap"), Vl = $("globe"), py = $("database"), fM = $("upload"), eu = $("clock"), pM = $("ban"), hM = $("lock"), hy = $("paperclip"), my = $("pen-line"), mM = $("graduation-cap"), gM = $("coffee"), gy = $("hard-drive"), tu = $("play"), by = $("keyboard"), nu = $("tv"), au = $("rotate-ccw"), yy = $("smartphone"), vy = $("monitor"), Ey = $("type"), _y = $("moon");
   var zT = /* @__PURE__ */ new Set(["html", "htm"]), DT = /* @__PURE__ */ new Set(["svg", "png", "jpg", "jpeg", "gif", "webp", "bmp", "ico"]), UT = /* @__PURE__ */ new Set(["md", "txt", "json", "csv", "log", "xml", "yaml", "yml", "py", "js", "jsx", "ts", "tsx", "css", "sh", "sql", "toml", "ini"]), Ny = (e) => {
     let t = xn(e);
-    return zT.has(t) ? "site" : DT.has(t) ? "zoom" : t === "pdf" ? "pdf" : UT.has(t) ? "text" : null;
+    return zT.has(t) ? "site" : DT.has(t) ? "zoom" : t === "pdf" ? "pdf" : UT.has(t) ? "text" : "view";
   }, th = (e, t) => {
     if (!t || /^([a-z]+:|\/\/|#)/i.test(t)) return null;
     let n = (t.startsWith("/") ? t.slice(1) : e + t).split(/[?#]/)[0].split("/"), a = [];
@@ -9340,10 +9340,7 @@ https://github.com/highlightjs/highlight.js/issues/2277`), ne = z, W = G), q ===
       return (async () => {
         try {
           if (n === "site") i({ doc: await BT(e, t, d) });
-          else if (n === "pdf") {
-            let p = await Pn(e, t);
-            d.push(p), i({ url: p });
-          } else i({ text: await lu(e, t) });
+          else i({ view: true });
         } catch (p) {
           u && o(p.message || "Unable to read this file.");
         }
@@ -9352,7 +9349,7 @@ https://github.com/highlightjs/highlight.js/issues/2277`), ne = z, W = G), q ===
       };
     }, [e, t, n]);
     let c = t.split("/").pop();
-    return y(HT, { title: c, onClose: a, wide: n === "site", children: [s && r("div", { className: "msg-err", children: s }), !s && !l && r("div", { className: "vw-load", children: r(cs, { size: 18, className: "spin" }) }), l?.doc != null && r("iframe", { className: "vw-frame", title: c, sandbox: "allow-scripts allow-forms allow-popups allow-modals", srcDoc: l.doc }), l?.url && r("iframe", { className: "vw-frame", title: c, src: l.url }), l?.text != null && r("pre", { className: "vw-text", dir: "auto", children: l.text })] });
+    return y(HT, { title: c, onClose: a, wide: n === "site", children: [s && r("div", { className: "msg-err", children: window.psPre ? window.psPre(s) : s }), !s && !l && r("div", { className: "vw-load", children: r(cs, { size: 18, className: "spin" }) }), l?.doc != null && r("iframe", { className: "vw-frame", title: c, sandbox: "allow-scripts allow-forms allow-popups allow-modals", srcDoc: l.doc }), l?.url && r("iframe", { className: "vw-frame", title: c, src: l.url }), l?.view && r(__WsFile, { project: e, path: t })] });
   }
   function wy({ project: e, path: t, h0: n, onClose: a }) {
     let [l, i] = (0, yt.useState)(null), [s, o] = (0, yt.useState)(false), [c, u] = (0, yt.useState)({ k: 1, x: 0, y: 0 }), d = (0, yt.useRef)(null), p = (0, yt.useRef)(/* @__PURE__ */ new Map()), f = (0, yt.useRef)(0), m = (0, yt.useRef)(false);
@@ -11348,7 +11345,7 @@ Please report this to https://github.com/markedjs/marked.`, e) {
       s();
     }, t), [n, s, l];
   }
-  var In = ({ label: e, children: t, hint: n }) => y("label", { className: "field", children: [r("span", { children: e }), t, n && r("small", { className: "muted", children: n })] }), B_ = ({ on: e, onChange: t, children: n, hint: a }) => y("button", { type: "button", className: "set-row", onClick: () => t(!e), children: [y("span", { className: "grow", children: [n, a && r("small", { className: "muted block", children: a })] }), r("span", { className: `switch ${e ? "on" : ""}`, children: r("span", {}) })] }), ii = ({ when: e, children: t }) => e ? r("span", { className: "reveal", children: t }) : null, Vo = ({ e }) => e ? r("div", { className: "msg-err", children: e }) : null;
+  var In = ({ label: e, children: t, hint: n }) => y("label", { className: "field", children: [r("span", { children: e }), t, n && r("small", { className: "muted", children: n })] }), B_ = ({ on: e, onChange: t, children: n, hint: a }) => y("button", { type: "button", className: "set-row", onClick: () => t(!e), children: [y("span", { className: "grow", children: [n, a && r("small", { className: "muted block", children: a })] }), r("span", { className: `switch ${e ? "on" : ""}`, children: r("span", {}) })] }), ii = ({ when: e, children: t }) => e ? r("span", { className: "reveal", children: t }) : null, Vo = ({ e }) => e ? r("div", { className: "msg-err", children: (window.psPre ? window.psPre(e) : e) }) : null;
   function T4() {
     let e = Oe(), [t] = aa("/api/overview"), n = async (a) => {
       try {
@@ -11531,7 +11528,7 @@ Please report this to https://github.com/markedjs/marked.`, e) {
       d && f && !f.old && E.some((C) => C.name === d) && X();
     }, [a]);
     Mt(!!f, X);
-    let F = f && y(ve, { children: [f.custom && !f.old && r(In, { label: "Name", children: r("input", { value: f.label, onChange: (C) => m({ ...f, label: C.target.value }), placeholder: "My provider" }) }), f.custom && r(In, { label: "API style", children: r("div", { className: "seg", children: [["openai", "OpenAI"], ["anthropic", "Anthropic"]].map(([C, U]) => r("button", { type: "button", className: f.kind === C ? "on" : "", onClick: () => m({ ...f, kind: C }), children: U }, C)) }) }), r(In, { label: "API key", hint: f.needKey ? f.old ? "Leave as is to keep the saved key" : "" : "Not needed for a local server", children: r(PwInput, { value: f.api_key, onChange: (C) => m({ ...f, api_key: C.target.value }), placeholder: f.needKey ? f.kind === "anthropic" ? "sk-ant-\u2026" : "sk-\u2026" : "optional" }) }), r(In, { label: "API URL", children: r("input", { value: f.base_url, onChange: (C) => m({ ...f, base_url: C.target.value }), placeholder: "https://\u2026/v1", dir: "ltr" }) }), r("button", { className: `btn primary pv-go ${b ? "busy" : ""}`, disabled: !M || b, onClick: A, children: b ? y(ve, { children: [r(An, {}), "Finding your models\u2026"] }) : y(ve, { children: [f.old ? "Save & refresh models" : "Connect", r(ly, { size: 15 })] }) }), S?.error && r("div", { className: "msg-err", children: S.error })] });
+    let F = f && y(ve, { children: [f.custom && !f.old && r(In, { label: "Name", children: r("input", { value: f.label, onChange: (C) => m({ ...f, label: C.target.value }), placeholder: "My provider" }) }), f.custom && r(In, { label: "API style", children: r("div", { className: "seg", children: [["openai", "OpenAI"], ["anthropic", "Anthropic"]].map(([C, U]) => r("button", { type: "button", className: f.kind === C ? "on" : "", onClick: () => m({ ...f, kind: C }), children: U }, C)) }) }), r(In, { label: "API key", hint: f.needKey ? f.old ? "Leave as is to keep the saved key" : "" : "Not needed for a local server", children: r(PwInput, { value: f.api_key, onChange: (C) => m({ ...f, api_key: C.target.value }), placeholder: f.needKey ? f.kind === "anthropic" ? "sk-ant-\u2026" : "sk-\u2026" : "optional" }) }), r(In, { label: "API URL", children: r("input", { value: f.base_url, onChange: (C) => m({ ...f, base_url: C.target.value }), placeholder: "https://\u2026/v1", dir: "ltr" }) }), r("button", { className: `btn primary pv-go ${b ? "busy" : ""}`, disabled: !M || b, onClick: A, children: b ? y(ve, { children: [r(An, {}), "Finding your models\u2026"] }) : y(ve, { children: [f.old ? "Save & refresh models" : "Connect", r(ly, { size: 15 })] }) }), S?.error && r("div", { className: "msg-err", children: (window.psPre ? window.psPre(S.error) : S.error) })] });
     return y("div", { className: "set-sec models-all", children: [r(M4, { \u0433\u043E\u0442\u043E\u0432\u043E: () => n((C) => C + 1) }), (s || []).length > 0 && r("h3", { children: "Your models" }), r(Vo, { e: i }), (s || []).length > 0 && r("div", { className: "pv-list", children: r(H_, { models: s, providers: E, A: e, reload: g, onEdit: x }) }), r("h3", { children: "Providers" }), r("small", { className: "sec-note", children: "Pick one, paste your key. The models your key can use are added for you." }), y(PvGrid, { k: f ? `${d}:${f.old ? 1 : 0}` : "", children: [f && f.old && r(PvTile, { c: { id: (c || []).some((C) => C.id === d) ? d : "", label: f.label, base_url: f.base_url }, open: true, onClose: X, children: F }, "edit:" + d), u.filter((C) => !E.some((U) => U.name === C.id) || d === C.id && f && !f.old).map((C) => {
       let U = d === C.id && f && !f.old;
       return r(PvTile, { c: C, open: U, onPick: () => T(C), onClose: X, children: U ? F : null }, C.id);
@@ -11637,7 +11634,7 @@ Please report this to https://github.com/markedjs/marked.`, e) {
         t.notify(E.message);
       }
     };
-    return y("div", { className: "connect", children: [y("div", { className: "cn-head", children: [r("span", { className: "cn-ic", children: r(Oo, { size: 16 }) }), y("div", { children: [r("b", { children: "Connect an API" }), r("small", { className: "muted block", children: "Paste a curl command. The agent tests it and writes the provider file." })] })] }), !l && r(I_, { \u0437\u043D\u0430\u0447\u0435\u043D\u0438\u0435: n, \u0437\u0430\u0434\u0430\u0442\u044C: a, \u043E\u0442\u043F\u0440\u0430\u0432\u0438\u0442\u044C: b, \u043C\u043E\u043D\u043E: true, \u0441\u0442\u0440\u043E\u043A: 4, \u043F\u043E\u0434\u043F\u0438\u0441\u044C: "Connect", placeholder: "Paste anything, and I\u2019ll convert it into the required provider file." }), l && y("div", { className: "cn-run", children: [S.map((E, _) => y("div", { className: `cn-step ${E.status}`, children: [E.status === "run" ? r(An, {}) : E.status === "err" ? r(bt, { size: 13 }) : r(nt, { size: 13 }), r("span", { className: "ell", children: E.title || E.label || E.kind })] }, E.id || _)), !s?.done && !v && y("div", { className: "cn-step run", children: [r(An, {}), r("span", { children: s?.status === "thinking" ? "Thinking\u2026" : "Working\u2026" })] }), v && y("div", { className: "cn-ask", children: [r(ai, { content: v.q }), r(I_, { \u0437\u043D\u0430\u0447\u0435\u043D\u0438\u0435: c, \u0437\u0430\u0434\u0430\u0442\u044C: u, \u043E\u0442\u043F\u0440\u0430\u0432\u0438\u0442\u044C: g, \u0441\u0442\u0440\u043E\u043A: 2, placeholder: "Your answer" })] }), s?.done && h && r("div", { className: "cn-sum", children: r(ai, { content: h }) }), d && (d.error ? r("div", { className: "msg-err", children: d.error }) : y("div", { className: "cn-ok", children: [r(nt, { size: 15 }), r("bdi", { translate: "no", children: "api/" + d.provider + ".py" }), " ready", d.added?.length ? ` \xB7 added ${d.added.join(", ")}` : ""] })), s?.done && r("button", { className: "btn ghost sm", onClick: () => {
+    return y("div", { className: "connect", children: [y("div", { className: "cn-head", children: [r("span", { className: "cn-ic", children: r(Oo, { size: 16 }) }), y("div", { children: [r("b", { children: "Connect an API" }), r("small", { className: "muted block", children: "Paste a curl command. The agent tests it and writes the provider file." })] })] }), !l && r(I_, { \u0437\u043D\u0430\u0447\u0435\u043D\u0438\u0435: n, \u0437\u0430\u0434\u0430\u0442\u044C: a, \u043E\u0442\u043F\u0440\u0430\u0432\u0438\u0442\u044C: b, \u043C\u043E\u043D\u043E: true, \u0441\u0442\u0440\u043E\u043A: 4, \u043F\u043E\u0434\u043F\u0438\u0441\u044C: "Connect", placeholder: "Paste anything, and I\u2019ll convert it into the required provider file." }), l && y("div", { className: "cn-run", children: [S.map((E, _) => y("div", { className: `cn-step ${E.status}`, children: [E.status === "run" ? r(An, {}) : E.status === "err" ? r(bt, { size: 13 }) : r(nt, { size: 13 }), r("span", { className: "ell", children: E.title || E.label || E.kind })] }, E.id || _)), !s?.done && !v && y("div", { className: "cn-step run", children: [r(An, {}), r("span", { children: s?.status === "thinking" ? "Thinking\u2026" : "Working\u2026" })] }), v && y("div", { className: "cn-ask", children: [r(ai, { content: v.q }), r(I_, { \u0437\u043D\u0430\u0447\u0435\u043D\u0438\u0435: c, \u0437\u0430\u0434\u0430\u0442\u044C: u, \u043E\u0442\u043F\u0440\u0430\u0432\u0438\u0442\u044C: g, \u0441\u0442\u0440\u043E\u043A: 2, placeholder: "Your answer" })] }), s?.done && h && r("div", { className: "cn-sum", children: r(ai, { content: h }) }), d && (d.error ? r("div", { className: "msg-err", children: (window.psPre ? window.psPre(d.error) : d.error) }) : y("div", { className: "cn-ok", children: [r(nt, { size: 15 }), r("bdi", { translate: "no", children: "api/" + d.provider + ".py" }), " ready", d.added?.length ? ` \xB7 added ${d.added.join(", ")}` : ""] })), s?.done && r("button", { className: "btn ghost sm", onClick: () => {
       i(null), o(null), p(null), a("");
     }, children: "Connect another" })] })] });
   }
@@ -11902,7 +11899,7 @@ Please report this to https://github.com/markedjs/marked.`, e) {
           r("span", { className: "px-lang", translate: "no", children: v ? "markdown" : "python" }),
           r("span", { className: "grow" }),
           r("button", { type: "button", className: "px-ib", "aria-label": "Edit", onClick: (ev) => onE(T.name, ev.currentTarget), children: PxIco(PXD.edit, 16) }),
-          r("button", { type: "button", className: `px-ib ${done ? "ok" : ""}`, "aria-label": "Copy", onClick: copy, children: PxIco(done ? PXD.check : PXD.copy, 16) }),
+          r("button", { type: "button", className: `px-ib ${done ? "ok" : ""}`, "aria-label": "Copy", onClick: copy, children: r(__CopyIcon, { done, size: 16, A: () => PxIco(PXD.copy, 16), B: () => PxIco(PXD.check, 16) }) }),
           r("button", { type: "button", className: "px-ib", "aria-label": "Download", onClick: save, children: PxIco(PXD.dl, 16) })
         ] }),
         r("div", { className: "px-acc-sc", tabIndex: 0, children: view == null ? y("div", { className: "px-acc-sk", children: [r("i", { style: { width: "62%" } }), r("i", { style: { width: "88%" } }), r("i", { style: { width: "74%" } }), r("i", { style: { width: "50%" } })] }) : r("pre", { className: `px-hl ${v ? "md" : "code"}`, dir: "ltr", style: view.wide ? { minWidth: `max(100%, ${view.wide}ch)` } : void 0, children: r("code", { dangerouslySetInnerHTML: { __html: view.html } }) }) })
@@ -12377,7 +12374,7 @@ Please report this to https://github.com/markedjs/marked.`, e) {
         t();
         return;
       }
-      let u = getComputedStyle(c).direction === "rtl", d = u ? -1 : 1, p = o.offsetWidth, f = parseFloat(getComputedStyle(c).columnGap) || 0, m = { duration: 760, easing: "cubic-bezier(.55,0,.2,1)", fill: "forwards" }, b = o.animate([{ width: `${p}px`, marginInlineEnd: "2px" }, { width: `${p}px`, marginInlineEnd: "2px", offset: 0.3 }, { width: "0px", marginInlineEnd: `${-f}px` }], m);
+      let u = getComputedStyle(c).direction === "rtl", d = u ? -1 : 1, p = o.offsetWidth, f = parseFloat(getComputedStyle(c).columnGap) || 0, m = { duration: 760, easing: "cubic-bezier(.55,0,.2,1)", fill: "forwards" }, b = o.animate([{ width: `${p}px`, marginInlineEnd: "2px" }, { width: `${p}px`, marginInlineEnd: "2px", offset: 0.12 }, { width: "0px", marginInlineEnd: `${-f}px` }], { ...m, duration: 900, easing: "cubic-bezier(.4,0,.15,1)" });
       a.current.animate([{ transform: "none", opacity: 1 }, { transform: `translateX(${d * 12}px) scale(.7, .55)`, opacity: 1, offset: 0.45 }, { transform: `translateX(${d * (p + 6)}px) scale(.04)`, opacity: 0 }], m);
       let v = Array.from({ length: 22 }, (S, h) => {
         let g = o.appendChild(document.createElement("i"));
@@ -12446,7 +12443,7 @@ Please report this to https://github.com/markedjs/marked.`, e) {
       if (!e) return [];
       let V = (e.models || []).map((se) => ({ id: se.name, name: se.name, provider: se.provider, mode: "", def: se.default, effort: se.effort })), ee = (e.local || []).filter((se) => se.downloaded).map((se) => ({ id: se.name, name: se.name, provider: "Local (GGUF)", mode: "local" }));
       return [...V, ...ee];
-    }, [e]), z = e?.default_model || J[0]?.id || "", G = (0, w.useCallback)(async (V, ee = 0) => {
+    }, [e]), z = (window.__psDMs = J, window.__psDM = e?.default_model || J[0]?.id || ""), G = (0, w.useCallback)(async (V, ee = 0) => {
       _.current?.abort();
       let se = new AbortController();
       _.current = se;
@@ -12482,12 +12479,21 @@ Please report this to https://github.com/markedjs/marked.`, e) {
       try {
         let se = await Q(`/api/chats/${V}`);
         if (ee !== q.current) return;
+        { const D = window.__psDM; if (D && se.model !== D && !se.run?.active) { const md = (window.__psDMs || []).find((m) => m.id === D)?.mode || ""; se.model = D; se.mode = md; Q(`/api/chats/${V}`, "PUT", { model: D, mode: md }).catch(() => {}); } }
         p(se), se.run?.active && G(V, 0);
       } catch (se) {
         if (ee !== q.current) return;
-        C(se.message), p(null), location.pathname === `/s/${V}` && history.replaceState(null, "", "/");
+        C(se.message), p(null), /^\/[cs]\//.test(location.pathname) && history.replaceState(null, "", "/");
       }
-    }, [G, C]), ne = (0, w.useCallback)(() => {
+    }, [G, C]), Sh = (0, w.useCallback)(async (V) => {
+      q.current++, _.current?.abort(), T.current = null, v(null);
+      try {
+        let ee = await Q(`/api/shared/${V}`);
+        if (ee.kind === "chat") p({ ...ee.chat, shared: true, _token: V });
+      } catch (ee) {
+        C(ee.message), p(null);
+      }
+    }, [C]), ne = (0, w.useCallback)(() => {
       q.current++, _.current?.abort(), T.current = null, v(null), p(null);
     }, []), Se = d || f, Ye = (0, w.useCallback)(async (V) => {
       if (V.model && Q("/api/models/default", "POST", { name: V.model }).then(() => t((ee) => ee && { ...ee, default_model: V.model })).catch(() => {
@@ -12510,7 +12516,7 @@ Please report this to https://github.com/markedjs/marked.`, e) {
           ke = await Q("/api/chats", "POST", { project: f.project, model: $e, mode: X }), ke = await Q(`/api/chats/${ke.id}`, "PUT", { auto_approve: f.auto_approve, thinking: f.thinking, effort: f.effort || "medium", skills: f.skills }), PS_NEW.add(ke.id);
         }
         let oe = [...ke.messages || []];
-        se ? oe.length && oe[oe.length - 1].role === "assistant" && oe.pop() : ce != null ? (oe.splice(ce), oe.push({ role: "user", text: V, attachments: ee })) : oe.push({ role: "user", text: V, attachments: ee }), p({ ...ke, messages: oe }), pe = true;
+        se ? oe.length && oe[oe.length - 1].role === "assistant" && oe.pop() : ce != null ? (oe.splice(ce), oe.push({ role: "user", text: V, attachments: ee, ts: Date.now() / 1e3 })) : oe.push({ role: "user", text: V, attachments: ee, ts: Date.now() / 1e3 }), p({ ...ke, messages: oe }), pe = true;
         {
           let $e = { chatId: ke.id, blocks: [], files: [], status: "working", error: "" };
           T.current = $e, v({ ...$e });
@@ -12590,7 +12596,7 @@ Please report this to https://github.com/markedjs/marked.`, e) {
         C(ee.message);
       }
     }, [d, Z, ne, C]);
-    return { boot: e, bootErr: n, loadBoot: U, chats: l, loadChats: Z, archived: s, setArchived: re, \u0437\u0430\u0433\u0440\u0443\u0436\u0435\u043D\u043E: M, query: c, setQuery: u, chat: d, setChat: p, openChat: W, newChat: ne, live: b, send: at, steer: ie, stop: pt, sendNow: psNow, cancelPending: psCancel, answer: Mn, updateChat: la, deleteChat: ia, \u0437\u0430\u043A\u043E\u043D\u0447\u0438\u043B: g, settings: Se, setOption: Ye, models: J, defaultModel: z, draft: f, setDraft: m, notify: C, toast: S };
+    return { boot: e, bootErr: n, loadBoot: U, chats: l, loadChats: Z, archived: s, setArchived: re, \u0437\u0430\u0433\u0440\u0443\u0436\u0435\u043D\u043E: M, query: c, setQuery: u, chat: d, setChat: p, openChat: W, openShared: Sh, newChat: ne, live: b, send: at, steer: ie, stop: pt, sendNow: psNow, cancelPending: psCancel, answer: Mn, updateChat: la, deleteChat: ia, \u0437\u0430\u043A\u043E\u043D\u0447\u0438\u043B: g, settings: Se, setOption: Ye, models: J, defaultModel: z, draft: f, setDraft: m, notify: C, toast: S };
   }
   function rm(e, t, n) {
     (0, w.useEffect)(() => {
@@ -12771,7 +12777,7 @@ Please report this to https://github.com/markedjs/marked.`, e) {
       } catch (v) {
         a.notify(v.message);
       }
-    } }, { t: a.archived ? "Unarchive" : "Archive", i: Wp, do: () => a.updateChat(b.id, { archived: !b.archived }) }, { t: "Delete", i: cn, danger: true, do: async () => {
+    } }, { t: "Share", i: (sp) => fcIcon("share", sp.size || 15), do: () => __shareChat(b.id, a.notify) }, { t: a.archived ? "Unarchive" : "Archive", i: Wp, do: () => a.updateChat(b.id, { archived: !b.archived }) }, { t: "Delete", i: cn, danger: true, do: async () => {
       await Ca("Delete this chat?") && a.deleteChat(b.id);
     } }] })] }, b.id), f = () => !e && innerWidth > 860, m = () => {
       f() && t(true);
@@ -13118,6 +13124,27 @@ Please report this to https://github.com/markedjs/marked.`, e) {
       return window.addEventListener("ps-restore-text", h2), () => window.removeEventListener("ps-restore-text", h2);
     }, [e]), (0, w.useEffect)(() => () => clearTimeout(u.current), []);
     let [d, p] = (0, w.useState)(e?.attachments || []), [f, m] = (0, w.useState)([]), [b, v] = (0, w.useState)(false), [S, h] = (0, w.useState)(null), [g, E] = (0, w.useState)("main"), [_, k] = (0, w.useState)(null), T = (0, w.useRef)(null), x = (0, w.useRef)(0), [A, M] = (0, w.useState)(null), [L, C] = (0, w.useState)(() => !Fo() && innerWidth > 700), U = V4(), [Z, re] = (0, w.useState)(false), J = (0, w.useRef)(null), z = (0, w.useRef)(null), G = (0, w.useRef)(null), q = (0, w.useRef)(null), W = (0, w.useRef)(null), ne = (0, w.useRef)(null), [Se, Ye] = (0, w.useState)(null), [at, ie] = (0, w.useState)(null), [pt, Mn] = (0, w.useState)(null), [la, ia] = (0, w.useState)(0), [V, ee] = (0, w.useState)(0), [se, ce] = (0, w.useState)(false), ke = (0, w.useRef)(null), oe = (0, w.useRef)({ x: 0, y: 0, k: null, ok: false }), Ne = J4({ \u0437\u0430\u0434\u0430\u0442\u044C: s, \u0440\u0430\u0441\u043A\u0440\u044B\u0442\u044C: () => v(true), notify: l.notify }), he = !!l.live, $e = l.settings.project || "", X = !!i.trim() || d.length > 0, Ct = !L && !b && !o && !i && !d.length && !f.length && !e && !S;
+    let [psEd, setPsEd] = (0, w.useState)(null), psDraft = (0, w.useRef)(null), psEdRef = (0, w.useRef)(null);
+    psEdRef.current = psEd;
+    let psCancelEdit = () => {
+      setPsEd(null), s(psDraft.current?.text || ""), p(psDraft.current?.files || []), psDraft.current = null;
+    };
+    (0, w.useEffect)(() => {
+      if (e || n) return;
+      let hh = (ev) => {
+        let dt = ev.detail || {};
+        psEdRef.current || (psDraft.current = { text: i, files: d });
+        setPsEd({ index: dt.index }), s(dt.text || ""), p((dt.attachments || []).map((x3) => ({ ...x3 })));
+        setTimeout(() => {
+          let el = J.current;
+          el && (el.focus(), el.setSelectionRange(el.value.length, el.value.length));
+        }, 60);
+      };
+      return window.addEventListener("ps-edit-msg", hh), () => window.removeEventListener("ps-edit-msg", hh);
+    });
+    (0, w.useEffect)(() => {
+      psEdRef.current && psCancelEdit();
+    }, [l.chat?.id]);
     (0, w.useEffect)(() => {
       if (e) return;
       window.__psComposer = { add: (a) => p((t2) => [...t2, a]), setText: s, getText: () => i, getFiles: () => d, send: () => j() };
@@ -13208,7 +13235,7 @@ Please report this to https://github.com/markedjs/marked.`, e) {
         l.notify(`Too long (max ${Vp} chars).`);
         return;
       }
-      if (Ne.\u0441\u0442\u043E\u043F(), he && !e) {
+      if (Ne.\u0441\u0442\u043E\u043F(), he && !e && !psEd) {
         await l.steer(R, d) && (s(""), p([]));
         return;
       }
@@ -13220,8 +13247,8 @@ Please report this to https://github.com/markedjs/marked.`, e) {
         }
         let Fe = { text: i, files: d }, Ce = document.activeElement === J.current;
         c(true), clearTimeout(u.current), u.current = setTimeout(() => c(false), 1200), s(""), p([]), Ce && J.current?.focus({ preventScroll: true }), ce(true);
-        let Ot = await l.send({ text: R, attachments: Fe.files.map(({ full: Cn, ...hn }) => hn) });
-        ce(false), Ot || (window.__flight = null, s(Fe.text), p(Fe.files));
+        let Ot = await l.send({ text: R, attachments: Fe.files.map(({ full: Cn, ...hn }) => hn), edit_index: psEd ? psEd.index : void 0 });
+        ce(false), Ot ? psEd && (setPsEd(null), s(psDraft.current?.text || ""), p(psDraft.current?.files || []), psDraft.current = null) : (window.__flight = null, s(Fe.text), p(Fe.files));
         return;
       }
       await l.send({ text: R, attachments: d.map(({ full: P, ...Fe }) => Fe), edit_index: e.index }) && (s(""), p([]), t?.());
@@ -13235,7 +13262,7 @@ Please report this to https://github.com/markedjs/marked.`, e) {
 `).length;
       (P.length > 2500 || Fe > 40) && (R.preventDefault(), I([new File([P], `pasted-${Date.now().toString(36)}.txt`, { type: "text/plain" })], { pasted: true, preview: P.slice(0, 400), lines: Fe, full: P }));
     }, Ee = he && !X && !e ? "stop" : X ? "both" : "mic", Ve = l.settings.model || l.defaultModel || "Model";
-    return y("div", { className: `composer-wrap ${n ? "centered" : ""}`, children: [a && r("div", { className: "tb-anchor", children: a }), y("div", { className: `cmp-slot ${V ? "room" : ""}`, style: { height: at ?? void 0, "--spit-rows": V || 1, "--cmp-h": Se ? Se + "px" : void 0 }, children: [n && !e && r(TA, { onPick: Mn, onRoom: (R) => ee(innerWidth <= 700 ? Math.min(3, Math.ceil(R / 2)) : 1), onSpit: (R) => {
+    return y("div", { className: `composer-wrap ${n ? "centered" : ""}`, children: [a && r("div", { className: "tb-anchor", children: a }), psEd && r("div", { className: "edit-note", children: (pxAr() ? "\u0633\u064A\u0628\u062F\u0623 Titan \u0645\u0646 \u062C\u062F\u064A\u062F \u0627\u0646\u0637\u0644\u0627\u0642\u0627\u064B \u0645\u0646 \u0631\u0633\u0627\u0644\u062A\u0643 \u0627\u0644\u0645\u0639\u062F\u0651\u0644\u0629" : rn("Titan will start over from your edited message.")) }), y("div", { className: `cmp-slot ${V ? "room" : ""}`, style: { height: at ?? void 0, "--spit-rows": V || 1, "--cmp-h": Se ? Se + "px" : void 0 }, children: [n && !e && r(TA, { onPick: Mn, onRoom: (R) => ee(innerWidth <= 700 ? Math.min(3, Math.ceil(R / 2)) : 1), onSpit: (R) => {
       ia(R), setTimeout(() => ia(0), 1400);
     } }), r("div", { ref: W, className: `cmp ${Ct ? "compact" : ""} ${S ? "menu" : ""} ${la ? "spit-react" : ""}`, "data-n": la || void 0, style: { height: Se ?? void 0 }, onDragOver: (R) => R.preventDefault(), onDrop: (R) => {
       R.preventDefault(), I([...R.dataTransfer.files]);
@@ -13244,7 +13271,7 @@ Please report this to https://github.com/markedjs/marked.`, e) {
     }, children: [S && y("div", { className: "cmp-view", ref: T, children: [S === "plus" && r(Q4, { \u043F\u043A: L, \u043A\u0430\u043C: U, \u0432\u0438\u0434: g, set\u0412\u0438\u0434: E, \u043F\u0438\u043A: (R) => {
       if (Be(), R === "cam" && !Fo()) return re(true);
       (R === "cam" ? q : R === "img" ? G : z).current?.click();
-    } }), S === "model" && r(nA, { \u0432\u0438\u0434: g, set\u0412\u0438\u0434: E, \u0437\u0430\u043A\u0440\u044B\u0442\u044C: Be })] }, S === "model" ? "model" : S + g), _ && r("div", { ref: pe, className: "cmp-ghost", "aria-hidden": "true", style: { left: _.left, width: _.width, height: _.height, bottom: _.bottom } }), !S && (d.length > 0 || f.length > 0) && y("div", { className: "att-row", children: [d.map((R, Te) => R.pasted ? r(iS, { a: R, onOpen: () => M(R), onX: () => p((P) => P.filter((Fe, Ce) => Ce !== Te)) }, R.path + Te) : y("div", { className: "att", "data-n": R.name, children: [r("span", { className: "att-ic", children: r(jl, { size: 16 }) }), y("span", { className: "att-t", children: [r("b", { children: pxBase(R.name) }), r("small", { children: xn(R.name).toUpperCase() || "FILE" })] }), r("button", { className: "att-x", onClick: () => p((P) => P.filter((Fe, Ce) => Ce !== Te)), "aria-label": "Remove", children: r(bt, { size: 12 }) })] }, R.path + Te)), f.map((R) => y("div", { className: "att up", children: [r("span", { className: "att-ic", children: r(yl, {}) }), y("span", { className: "att-t", children: [r("b", { children: R.pasted ? "Pasted text" : pxBase(R.name) }), y("small", { children: [Math.round(R.p * 100), "%"] })] })] }, R.key))] }), y("div", { className: "cmp-row", children: [y("div", { className: "pm", onMouseDown: (R) => R.preventDefault(), children: [r("button", { type: "button", className: `plus-btn ${S ? "on" : ""} ${S && g !== ht ? "back" : ""}`, "aria-label": S ? g !== ht ? "Back" : "Close menu" : "Add", onClick: () => S ? g !== ht ? E(ht) : Be() : $n("plus"), children: r(zh, { name: S ? g !== ht ? document.documentElement.dir === "rtl" ? "chevron-right" : "chevron-left" : "chevron-down" : "plus", size: 18 }) }), r("button", { type: "button", className: `mdl ${S === "model" ? "on" : ""}`, tabIndex: Ct ? -1 : 0, "aria-label": "Model", title: Ve, onClick: () => S !== "model" ? $n("model") : E((R) => R === "providers" ? "p:" + (Ra?.provider || "") : "providers"), children: r(__cmL, { text: S === "model" && g.startsWith("p:") ? tm(g.slice(2), l.models.map((R) => R.provider)) : tm(Ve, l.models.map((R) => R.id)) }) })] }), r("textarea", { ref: J, rows: 1, dir: "auto", value: i, hidden: !!S, placeholder: Ne.\u0441\u043B\u0443\u0448\u0430\u044E ? "Listening\u2026" : e ? "Edit message" : he ? "Add to the task\u2026" : l.chat ? "Reply\u2026" : "Message Titan", onFocus: () => v(true), onBlur: () => v(false), onChange: (R) => s(R.target.value), onPaste: te, onKeyDown: (R) => {
+    } }), S === "model" && r(nA, { \u0432\u0438\u0434: g, set\u0412\u0438\u0434: E, \u0437\u0430\u043A\u0440\u044B\u0442\u044C: Be })] }, S === "model" ? "model" : S + g), _ && r("div", { ref: pe, className: "cmp-ghost", "aria-hidden": "true", style: { left: _.left, width: _.width, height: _.height, bottom: _.bottom } }), !S && psEd && y("div", { className: "edit-bar", children: [r(Gl, { size: 15 }), r("span", { className: "grow", children: (pxAr() ? "\u062A\u0639\u062F\u064A\u0644 \u0627\u0644\u0631\u0633\u0627\u0644\u0629" : rn("Editing message")) }), r("button", { type: "button", className: "edit-bar-x", "aria-label": (pxAr() ? "\u0625\u0644\u063A\u0627\u0621 \u0627\u0644\u062A\u0639\u062F\u064A\u0644" : rn("Cancel editing")), onClick: psCancelEdit, children: r(bt, { size: 16 }) })] }), !S && (d.length > 0 || f.length > 0) && y("div", { className: "att-row", children: [d.map((R, Te) => R.pasted ? r(iS, { a: R, onOpen: () => M(R), onX: () => p((P) => P.filter((Fe, Ce) => Ce !== Te)) }, R.path + Te) : y("div", { className: "att", "data-n": R.name, children: [r("span", { className: "att-ic", children: r(jl, { size: 16 }) }), y("span", { className: "att-t", children: [r("b", { children: pxBase(R.name) }), r("small", { children: xn(R.name).toUpperCase() || "FILE" })] }), r("button", { className: "att-x", onClick: () => p((P) => P.filter((Fe, Ce) => Ce !== Te)), "aria-label": "Remove", children: r(bt, { size: 12 }) })] }, R.path + Te)), f.map((R) => y("div", { className: "att up", children: [r("span", { className: "att-ic", children: r(yl, {}) }), y("span", { className: "att-t", children: [r("b", { children: R.pasted ? "Pasted text" : pxBase(R.name) }), y("small", { children: [Math.round(R.p * 100), "%"] })] })] }, R.key))] }), y("div", { className: "cmp-row", children: [y("div", { className: "pm", onMouseDown: (R) => R.preventDefault(), children: [r("button", { type: "button", className: `plus-btn ${S ? "on" : ""} ${S && g !== ht ? "back" : ""}`, "aria-label": S ? g !== ht ? "Back" : "Close menu" : "Add", onClick: () => S ? g !== ht ? E(ht) : Be() : $n("plus"), children: r(zh, { name: S ? g !== ht ? document.documentElement.dir === "rtl" ? "chevron-right" : "chevron-left" : "chevron-down" : "plus", size: 18 }) }), r("button", { type: "button", className: `mdl ${S === "model" ? "on" : ""}`, tabIndex: Ct ? -1 : 0, "aria-label": "Model", title: Ve, onClick: () => S !== "model" ? $n("model") : E((R) => R === "providers" ? "p:" + (Ra?.provider || "") : "providers"), children: r(__cmL, { text: S === "model" && g.startsWith("p:") ? tm(g.slice(2), l.models.map((R) => R.provider)) : tm(Ve, l.models.map((R) => R.id)) }) })] }), r("textarea", { ref: J, rows: 1, dir: "auto", value: i, hidden: !!S, placeholder: Ne.\u0441\u043B\u0443\u0448\u0430\u044E ? "Listening\u2026" : e ? "Edit message" : he ? "Add to the task\u2026" : l.chat ? "Reply\u2026" : "Message Titan", onFocus: () => v(true), onBlur: () => v(false), onChange: (R) => s(R.target.value), onPaste: te, onKeyDown: (R) => {
       if (!R.nativeEvent.isComposing) if (pn() === "touch") R.key === "Enter" && !R.shiftKey && (R.ctrlKey || R.metaKey) && (R.preventDefault(), j());
       else {
         let Te = bl(pn());
@@ -13256,7 +13283,7 @@ Please report this to https://github.com/markedjs/marked.`, e) {
 `, P.selectionStart, P.selectionEnd, "end"), s(P.value);
         }
       }
-      R.key === "Escape" && e && t?.();
+      R.key === "Escape" && (e ? t?.() : psEdRef.current && psCancelEdit());
     } }), r("span", { className: "grow" }), e && r("button", { type: "button", className: "btn ghost sm", onClick: t, children: "Cancel" }), r(eA, { fn: La, \u0440\u0435\u0436\u0438\u043C: Ee, \u0441\u043B\u0443\u0448\u0430\u044E: Ne.\u0441\u043B\u0443\u0448\u0430\u044E, \u043C\u043E\u0436\u043D\u043E: X && !f.length, onMic: () => Ne.\u0441\u043B\u0443\u0448\u0430\u044E ? Ne.\u0441\u0442\u043E\u043F() : Ne.\u0441\u0442\u0430\u0440\u0442(), onSend: j, onStop: l.stop })] })] }) })] }), pt && r(wA, { f: pt, \u0437\u0430\u043A\u0440\u044B\u0442\u044C: () => Mn(null) }), r("input", { ref: z, type: "file", multiple: true, hidden: true, onChange: (R) => {
       I([...R.target.files]), R.target.value = "";
     } }), r("input", { ref: G, type: "file", accept: "image/*,video/*", multiple: true, hidden: true, onChange: (R) => {
@@ -13327,7 +13354,7 @@ Please report this to https://github.com/markedjs/marked.`, e) {
   }
   function uA(e) {
     let t = String(e.kind || "").toLowerCase(), n = e.arg || "", a = e.preview && e.preview !== n ? e.preview : "";
-    return /shell|terminal|bash|run/.test(t) ? { code: a || n, lang: "bash" } : /write|create/.test(t) ? { text: n, code: a, lang: Zc[xn(n)] } : /patch|edit|replace/.test(t) ? { text: n, code: a, lang: "diff" } : /search|fetch|url|browse|screenshot|read|view|list|ls|delete|install/.test(t) && n ? { text: n } : { code: JSON.stringify(oA(e), null, 2), lang: "json" };
+    return /shell|terminal|bash|run/.test(t) ? { code: a || n, lang: "bash" } : /write|create/.test(t) ? { text: n, code: a, lang: Zc[xn(n)] } : /patch|edit|replace/.test(t) ? { text: n, code: a, lang: "diff" } : /search|fetch|url|browse|screenshot|read|view|list|ls|delete|install|memory|past_chats/.test(t) && n ? { text: n } : { code: JSON.stringify(oA(e), null, 2), lang: "json" };
   }
   var W_ = (e) => {
     ni(String(e || ""));
@@ -13355,11 +13382,17 @@ Please report this to https://github.com/markedjs/marked.`, e) {
   }
   function fA(e) {
     let t = String(e.kind || "").toLowerCase();
-    return /shell|terminal|bash|run/.test(t) ? "Ran a command" : /write|create/.test(t) ? "Created a file" : /patch|edit|replace/.test(t) ? "Edited a file" : /read|view/.test(t) ? "Read a file" : /list|ls/.test(t) ? "Listed a folder" : /search/.test(t) ? "Searched the web" : /fetch|url|browse/.test(t) ? "Opened a page" : /screenshot/.test(t) ? "Took a screenshot" : /install/.test(t) ? "Installed a package" : /delete|clean/.test(t) ? "Deleted a file" : /skill/.test(t) ? "Loaded a skill" : "Called a tool" + (e.label && e.label !== "tool" ? `: ${e.label}` : "");
+    return /shell|terminal|bash|run/.test(t) ? "Ran a command" : /write|create/.test(t) ? "Created a file" : /patch|edit|replace/.test(t) ? "Edited a file" : /read|view/.test(t) ? "Read a file" : /list|ls/.test(t) ? "Listed a folder" : /search/.test(t) ? "Searched the web" : /fetch|url|browse/.test(t) ? "Opened a page" : /screenshot/.test(t) ? "Took a screenshot" : /install/.test(t) ? "Installed a package" : /delete|clean/.test(t) ? "Deleted a file" : /skill/.test(t) ? "Loaded a skill" : /memory/.test(t) ? "Memory" : /past_chats/.test(t) ? "Past chats" : "Called a tool" + (e.label && e.label !== "tool" ? `: ${e.label}` : "");
+  }
+  var __fmtDur = (x) => { x = Math.max(0, Math.floor(Number(x) || 0)); if (x < 60) return x + "s"; if (x < 3600) { const m = Math.floor(x / 60), r2 = x % 60; return r2 ? `${m}m ${r2}s` : `${m}m`; } const h = Math.floor(x / 3600), m = Math.floor(x % 3600 / 60); return m ? `${h}h ${m}m` : `${h}h`; };
+  function __Dur({ b: e }) {
+    const run = e.status === "run" && !!e.t0, [, tick] = (0, w.useState)(0);
+    (0, w.useEffect)(() => { if (!run) return; const t = setInterval(() => tick((n) => n + 1), 1e3); return () => clearInterval(t); }, [run]);
+    return run ? __fmtDur((Date.now() - e.t0) / 1e3) : e.secs != null ? __fmtDur(e.secs) : "";
   }
   function pA({ b: e, live: t, open: n, toggle: a }) {
     let l = e.type === "tool" && e.status === "run" || e.type === "think" && t, i = e.type === "think" ? eu : e.type === "approve" ? Co : e.type === "ask" ? Pc : e.icon ? (s) => r(ql, { name: e.icon, ...s }) : nS(e.kind);
-    return y("div", { className: `step ${e.status || ""} ${n ? "open" : ""}`, children: [r("span", { className: `step-dot ${l ? "running" : ""}`, children: r(i, { size: 14 }) }), r("div", { className: "step-main", children: y("button", { className: "step-head" + (e.hidden ? " sealed" : ""), onClick: e.hidden ? void 0 : a, "aria-haspopup": e.hidden ? void 0 : "dialog", tabIndex: e.hidden ? -1 : 0, children: [r("span", { className: `step-t ${l ? "shimmer" : ""}`, dir: "auto", children: om(e) }), e.status === "err" && r(ey, { size: 14, className: "err" }), e.dup > 1 && y("small", { className: "step-dup", children: ["\u00D7", e.dup] }), e.type === "tool" && e.status !== "run" && e.secs != null && y("small", { className: "step-secs", children: [Number(e.secs).toFixed(1), "s"] }), !e.hidden && r(ea, { size: 14, className: "step-chev" })] }) })] });
+    return y("div", { className: `step ${e.status || ""} ${n ? "open" : ""}`, children: [r("span", { className: `step-dot ${l ? "running" : ""}`, children: r(i, { size: 14 }) }), r("div", { className: "step-main", children: y("button", { className: "step-head" + (e.hidden ? " sealed" : ""), onClick: e.hidden ? void 0 : a, "aria-haspopup": e.hidden ? void 0 : "dialog", tabIndex: e.hidden ? -1 : 0, children: [r("span", { className: `step-t ${l ? "shimmer" : ""}`, dir: "auto", children: om(e) }), e.status === "err" && r(ey, { size: 14, className: "err" }), e.dup > 1 && y("small", { className: "step-dup", children: ["\u00D7", e.dup] }), e.type === "tool" && (e.secs != null || e.status === "run" && e.t0) && r("small", { className: "step-secs", children: r(__Dur, { b: e }) }), !e.hidden && r(ea, { size: 14, className: "step-chev" })] }) })] });
   }
   function hA({ b: e, live: t }) {
     let n = Oe(), a = String(e.kind || "").toLowerCase(), l = Aa(e.out || "").trim();
@@ -13390,14 +13423,14 @@ Please report this to https://github.com/markedjs/marked.`, e) {
   }
   function mA({ steps: e0, live: t }) {
     const e = dedupeSteps(e0);
-    let [n, a] = (0, w.useState)(false), [l, i] = (0, w.useState)(null), s = e[e.length - 1], o = e[0], c = o.id || `${o.type}:${String(o.text || o.title || "").slice(0, 40)}`, d = [...e].reverse().find((b) => b.group)?.group || (t ? s.type === "think" ? "Thinking\u2026" : om(s) : sA(e)), p = e.every((b) => b.type === "think"), [f, m] = (0, w.useState)(() => t ? "run" : Date.now() - (im.get(c) || 0) < 1500 ? "swallow" : "");
+    let [n, a] = (0, w.useState)(false), [l, i] = (0, w.useState)(null), s = e[e.length - 1], o = e[0], c = o.id || `${o.type}:${String(o.text || o.title || "").slice(0, 40)}`, d = e.find((b) => b.group)?.group || (t ? s.type === "think" ? "Thinking\u2026" : om(s) : sA(e)), p = e.every((b) => b.type === "think"), [f, m] = (0, w.useState)(() => t ? "run" : Date.now() - (im.get(c) || 0) < 1500 ? "swallow" : "");
     return (0, w.useLayoutEffect)(() => {
       t ? (im.set(c, Date.now()), m("run")) : m((b) => b === "run" ? "swallow" : b);
-    }), y("div", { className: `steps ${n ? "open" : ""} ${t ? "live" : ""}`, children: [y("button", { className: "steps-head", onClick: () => a(!n), "aria-expanded": n, children: [f && r(am, { swallow: f === "swallow", done: () => {
+    }), y("div", { className: `steps ${n ? "open" : ""} ${t ? "live" : ""} ${e.length === 1 && e[0].type === "tool" ? "single" : ""}`, children: [y("button", { className: "steps-head", onClick: () => e.length === 1 && e[0].type === "tool" ? i(0) : a(!n), "aria-expanded": n, children: [f && r(am, { swallow: f === "swallow", done: () => {
       im.delete(c), m("");
-    } }), r("span", { className: `steps-t ${t ? "shimmer" : ""}`, dir: "auto", children: d }), r(Wn, { size: 14, className: "chev" })] }), r(cA, { show: n, children: r("div", { className: "timeline", children: e.map((b, v) => r(pA, { b, live: t && v === e.length - 1, open: l === v, toggle: () => i(v) }, b.id || v)) }) }), l != null && e[l] && (() => {
+    } }), r("span", { className: `steps-t ${t ? "shimmer" : ""}`, dir: "auto", children: e.length === 1 && e[0].type === "tool" ? om(e[0]) : d }), e.length === 1 && e[0].type === "tool" && (e[0].secs != null || e[0].status === "run" && e[0].t0) && r("small", { className: "step-secs", children: r(__Dur, { b: e[0] }) }), e.length === 1 && e[0].type === "tool" ? r(ea, { size: 14, className: "step-chev" }) : r(Wn, { size: 14, className: "chev" })] }), r(cA, { show: n && !(e.length === 1 && e[0].type === "tool"), children: r("div", { className: "timeline", children: e.map((b, v) => r(pA, { b, live: t && v === e.length - 1, open: l === v, toggle: () => i(v) }, b.id || v)) }) }), l != null && e[l] && (() => {
       let b = e[l];
-      return r(sS, { cls: "wide", icon: b.type === "think" ? eu : b.type === "approve" ? Co : b.type === "ask" ? Pc : b.icon ? (v) => r(ql, { name: b.icon, ...v }) : nS(b.kind), title: om(b), sub: b.type === "tool" && b.status !== "run" && b.secs != null ? `${Number(b.secs).toFixed(1)}s` : "", nav: e.length > 1 ? { i: l, n: e.length, go: (v) => i((S) => Math.max(0, Math.min(e.length - 1, S + v))) } : null, \u0437\u0430\u043A\u0440\u044B\u0442\u044C: () => i(null), children: r(hA, { b, live: t && l === e.length - 1 }) }, "step");
+      return r(sS, { cls: "wide", icon: b.type === "think" ? eu : b.type === "approve" ? Co : b.type === "ask" ? Pc : b.icon ? (v) => r(ql, { name: b.icon, ...v }) : nS(b.kind), title: om(b), sub: b.type === "tool" && (b.secs != null || b.status === "run" && b.t0) ? r(__Dur, { b }) : "", nav: e.length > 1 ? { i: l, n: e.length, go: (v) => i((S) => Math.max(0, Math.min(e.length - 1, S + v))) } : null, \u0437\u0430\u043A\u0440\u044B\u0442\u044C: () => i(null), children: r(hA, { b, live: t && l === e.length - 1 }) }, "step");
     })()] });
   }
   var Uu = /* @__PURE__ */ new Set(), gA = () => {
@@ -13447,7 +13480,7 @@ Please report this to https://github.com/markedjs/marked.`, e) {
     return e.forEach((i, s) => {
       let o = t && (i.type === "approve" && i.state === "wait" || i.type === "ask" && i.a == null);
       if ((i.type === "think" || i.type === "tool" || i.type === "approve" || i.type === "ask") && !o) {
-        a && i.group && a.name && i.group !== a.name && l(), a || (a = { steps: [], key: s }), a.name = i.group || a.name, a.steps.push(i);
+        a || (a = { steps: [], key: s }), a.name = a.name || i.group, a.steps.push(i);
         return;
       }
       l(), n.push({ b: i, key: s });
@@ -13548,7 +13581,7 @@ Please report this to https://github.com/markedjs/marked.`, e) {
     };
     return y("div", { ref: el, className: `file-chip ${dlm ? "dlm" : ""} ${extra ? "fc-in" : ""}`, style: extra ? { "--i": i } : void 0, role: "button", tabIndex: 0, "aria-label": dlm ? `Download ${name}` : name, onClick: click, onPointerDown: arm, onPointerMove: move, onPointerUp: end, onPointerCancel: end, onContextMenu: (e) => e.preventDefault(), onKeyDown: (e) => {
       (e.key === "Enter" || e.key === " ") && (e.preventDefault(), click());
-    }, children: dlm ? [r("span", { className: "fc-ic fc-swap", children: busy ? r(yl, {}) : fcIcon("download") }, "di"), y("span", { className: "fc-t fc-swap", children: [r("b", { children: "Download" }), r("small", { dir: "auto", children: name })] }, "dt")] : [r("span", { className: "fc-ic fc-swap", children: fcIcon(fcCat(ext)) }, "ni"), y("span", { className: "fc-t fc-swap", children: [r("b", { dir: "auto", children: name }), y("small", { children: [kind, " \xB7 ", (ext || "file").toUpperCase()] })] }, "nt")] });
+    }, children: dlm ? [r("span", { className: "fc-ic fc-swap", children: busy ? r(yl, {}) : fcIcon("download") }, "di"), y("span", { className: "fc-t fc-swap", children: [r("b", { children: pxAr() ? "تحميل" : rn("Download") })] }, "dt")] : [r("span", { className: "fc-ic fc-swap", children: fcIcon(fcCat(ext)) }, "ni"), y("span", { className: "fc-t fc-swap", children: [r("b", { dir: "auto", children: name }), y("small", { children: [kind, " \xB7 ", (ext || "file").toUpperCase()] })] }, "nt")] });
   }
   function EA({ files: e, onOpen: t }) {
     let n = Oe(), [a, l] = (0, w.useState)(""), [i, s] = (0, w.useState)(false), [o, c] = (0, w.useState)(null), [u, d] = (0, w.useState)(null), [fcMode, fcSetMode] = (0, w.useState)(null), fcFx = (0, w.useEffect)(() => {
@@ -13576,7 +13609,7 @@ Please report this to https://github.com/markedjs/marked.`, e) {
       let g = xn(h);
       return jc.has(g) ? "Image" : ["zip", "tar", "gz"].includes(g) ? "Archive" : g === "md" ? "Document" : ["html", "htm"].includes(g) ? "Website" : Zc[g] ? "Code" : "File";
     }, b = (h, g, E) => o?.path === h.path ? r(wy, { project: n.settings.project || "", path: o.path, h0: o.h0, onClose: () => c(null) }, h.path) : r(FCard, { f: h, i: g, extra: E, mode: fcMode, setMode: fcSetMode, onOpen: t, onDl: f, busy: a === h.path, kind: m(h.path) }, h.path), v = p.slice(0, 3), S = p.slice(3);
-    return y("div", { className: "file-chips", children: [v.map((h, g) => b(h, g, false)), S.length > 0 && r("div", { className: `fc-more ${i ? "on" : ""}`, "aria-hidden": !i, children: r("div", { className: "fc-more-in", children: S.map((h, g) => b(h, g, true)) }) }), S.length > 0 && y("button", { type: "button", className: `fc-toggle ${i ? "open" : ""}`, "aria-expanded": i, onClick: () => s((h) => !h), children: [r("span", { className: "fc-lbl", children: i ? "Show less" : `Show ${S.length} more` }, i ? "l" : "m"), r(Wn, { size: 16 })] }), u && r(Ty, { project: n.settings.project || "", path: u.path, kind: u.kind, onClose: () => d(null) })] });
+    return y("div", { className: "file-chips", children: [v.map((h, g) => b(h, g, false)), S.length > 0 && r("div", { className: `fc-more ${i ? "on" : ""}`, style: { "--cnt": Math.min(S.length, 9) }, "aria-hidden": !i, children: r("div", { className: "fc-more-in", children: S.map((h, g) => b(h, g, true)) }) }), S.length > 0 && y("button", { type: "button", className: `fc-toggle ${i ? "open" : ""}`, "aria-expanded": i, onClick: () => s((h) => !h), children: [r("span", { className: "fc-lbl", children: i ? "Show less" : `Show ${S.length} more` }, i ? "l" : "m"), r(Wn, { size: 16 })] }), u && r(Ty, { project: n.settings.project || "", path: u.path, kind: u.kind, onClose: () => d(null) })] });
   }
   function sS({ title: e, sub: t, count: n, icon: a, nav: l, cls: i = "", \u0437\u0430\u043A\u0440\u044B\u0442\u044C: s, children: o }) {
     let c = (0, w.useMemo)(() => {
@@ -13653,18 +13686,28 @@ Please report this to https://github.com/markedjs/marked.`, e) {
       return () => clearTimeout(x);
     }, [k, _, !!t]);
     let [T] = (0, w.useState)(() => !!t && performance.now() - (window.__sentAt || 0) < 1500);
-    return y("div", { className: `msg assistant ${T ? "after-send" : ""}`, children: [r(yA, { blocks: u, live: !!t }), u.filter((x) => x.type === "tool" && x.fail).map((x) => y("div", { className: "msg-err msg-fail tool-fail", children: [r(Jc, { size: 15 }), r("span", { ...window.psErr(x.fail) })] }, "f" + x.id)), t?.pending?.map((x, A) => r("div", { className: "steer pending", children: y("div", { className: "steer-col", children: [r("div", { className: "bubble", dir: "auto", children: x }), y("div", { className: "steer-act", children: [r("button", { type: "button", className: "steer-now", onClick: () => s.sendNow(x), children: "Send now" }), r("button", { type: "button", className: "steer-x", "aria-label": "Cancel", onClick: () => s.cancelPending(x), children: r(bt, { size: 13 }) })] })] }) }, "p" + A)), k && r("div", { className: `gen-logo ${m === "waiting" ? "idle" : ""}`, dir: i, title: h, children: r(si, { size: 22, \u043F\u0430\u043F\u043A\u0430: "think", \u0438\u0433\u0440\u0430\u0442\u044C: m !== "waiting" }) }), !k && b && r("div", { className: "gen-logo gone", dir: i, children: r(si, { size: 22, \u0438\u0433\u0440\u0430\u0442\u044C: false }) }), !t && r(EA, { files: e.files, onOpen: a }), d.length > 0 && y("button", { className: "src-btn", onClick: () => f(true), "aria-haspopup": "dialog", children: [r("span", { className: "src-stack", children: d.slice(0, 3).map((x) => r("span", { children: Hu(x.url)[0]?.toUpperCase() }, x.url)) }), r("span", { children: "Sources" }), r("small", { children: d.length })] }), p && r(_A, { items: d, \u0437\u0430\u043A\u0440\u044B\u0442\u044C: () => f(false) }), e.error && y("div", { className: "msg-err msg-fail", children: [r(Jc, { size: 15 }), r("span", { ...window.psErr(e.error) }), n && !t && y("button", { type: "button", className: "msg-retry", onClick: () => s.send({ text: "", regen: true }), children: [r(Ao, { size: 14 }), r("span", { children: "Retry" })] })] }), !t && y("div", { className: "msg-actions", children: [r("button", { className: "icon-btn sm", title: "Copy", onClick: async () => {
+    return y("div", { className: `msg assistant ${T ? "after-send" : ""}`, children: [r(yA, { blocks: u, live: !!t }), u.filter((x) => x.type === "tool" && x.fail).map((x) => y("div", { className: "msg-err msg-fail tool-fail", children: [r(Jc, { size: 15 }), r("span", { ...window.psErr(x.fail) })] }, "f" + x.id)), t?.pending?.map((x, A) => r("div", { className: "steer pending", children: y("div", { className: "steer-col", children: [r("div", { className: "bubble", dir: "auto", children: x }), y("div", { className: "steer-act", children: [r("button", { type: "button", className: "steer-now", onClick: () => s.sendNow(x), children: (pxAr() ? "\u0623\u0631\u0633\u0644 \u0627\u0644\u0622\u0646" : rn("Send now")) }), r("button", { type: "button", className: "steer-x", "aria-label": (pxAr() ? "\u0625\u0644\u063A\u0627\u0621" : rn("Cancel")), onClick: () => s.cancelPending(x), children: r(bt, { size: 13 }) })] })] }) }, "p" + A)), k && r("div", { className: `gen-logo ${m === "waiting" ? "idle" : ""}`, dir: i, title: h, children: r(si, { size: 22, \u043F\u0430\u043F\u043A\u0430: "think", \u0438\u0433\u0440\u0430\u0442\u044C: m !== "waiting" }) }), !k && b && r("div", { className: "gen-logo gone", dir: i, children: r(si, { size: 22, \u0438\u0433\u0440\u0430\u0442\u044C: false }) }), !t && r(EA, { files: e.files, onOpen: a }), d.length > 0 && y("button", { className: "src-btn", onClick: () => f(true), "aria-haspopup": "dialog", children: [r("span", { className: "src-stack", children: d.slice(0, 3).map((x) => r("span", { children: Hu(x.url)[0]?.toUpperCase() }, x.url)) }), r("span", { children: "Sources" }), r("small", { children: d.length })] }), p && r(_A, { items: d, \u0437\u0430\u043A\u0440\u044B\u0442\u044C: () => f(false) }), e.error && y("div", { className: "msg-err msg-fail", children: [r(Jc, { size: 15 }), r("span", { ...window.psErr(e.error) }), n && !t && y("button", { type: "button", className: "msg-retry", onClick: () => s.send({ text: "", regen: true }), children: [r(Ao, { size: 14 }), r("span", { children: "Retry" })] })] }), !t && y("div", { className: "msg-actions", children: [r("button", { className: "icon-btn sm", title: "Copy", onClick: async () => {
       await ni(Aa(Kp(e))), c(true), setTimeout(() => c(false), 1500);
-    }, children: o ? r(nt, { size: 15 }) : r(Zl, { size: 15 }) }), n && !e.error && r("button", { className: "icon-btn sm", title: "Retry", onClick: () => s.send({ text: "", regen: true }), children: r(Ao, { size: 15 }) }), y("span", { className: "muted small", title: "Tokens used by the whole run: thinking, tool calls, tool results and the answer (estimated)", children: [r("bdi", { translate: "no", children: tm(e.model || "", s.models.map((R) => R.id)) }), __msgTok(e) > 0 ? ` \xB7 ~${__fmtTok(__msgTok(e))} tokens` : "", e.status === "stopped" ? " \xB7 stopped" : ""] })] })] });
+    }, children: r(__CopyIcon, { done: o, size: 15 }) }), n && !e.error && r("button", { className: "icon-btn sm", title: "Retry", onClick: () => s.send({ text: "", regen: true }), children: r(Ao, { size: 15 }) }), y("span", { className: "muted small", title: "Tokens used by the whole run: thinking, tool calls, tool results and the answer (estimated)", children: [r("bdi", { translate: "no", children: tm(e.model || "", s.models.map((R) => R.id)) }), __msgTok(e) > 0 ? ` \xB7 ~${__fmtTok(__msgTok(e))} tokens` : "", e.status === "stopped" ? " \xB7 stopped" : ""] })] })] });
   }
   function SA({ m: e, index: t, onEdit: n, onOpenFile: a }) {
-    let l = Oe(), [i, s] = (0, w.useState)(null), [o, c] = (0, w.useState)(false), [u, d] = (0, w.useState)(false), p = (0, w.useRef)(null), f = (0, w.useRef)(0), m = (0, w.useRef)(null), b = () => {
+    let l = Oe(), [i, s] = (0, w.useState)(null), [o, c] = (0, w.useState)(false), [u, d] = (0, w.useState)(false), [psCl, setPsCl] = (0, w.useState)(false), p = (0, w.useRef)(null), f = (0, w.useRef)(0), m = (0, w.useRef)(null), psTxt = e.text || (e.attachments || []).map((g) => g.pasted ? g.full || g.preview || "" : "").filter(Boolean).join("\n\n") || (e.attachments || []).map((g) => g.name || g.path).join("\n"), closeM = () => {
+      setPsCl(true), setTimeout(() => {
+        c(false), setPsCl(false);
+      }, 150);
+    }, psWhen = e.ts ? (() => {
+      try {
+        return new Date(e.ts * 1e3).toLocaleString((pxAr() ? "ar-u-nu-latn" : rn("en-US")), { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" });
+      } catch {
+        return "";
+      }
+    })() : "", b = () => {
       if (u) return;
-      let g = p.current.getBoundingClientRect(), E = n ? 150 : 105;
+      let g = p.current.getBoundingClientRect(), E = e.text ? (n ? 170 : 130) + (psWhen ? 0 : -33) : 12 + (psWhen ? 33 : 0);
       navigator.vibrate?.(12);
       {
-        let _ = Math.min(230, innerWidth - 16), k = document.documentElement.dir === "rtl", T = g.bottom + E + 110 < innerHeight ? g.bottom + 8 : Math.max(8, g.top - E - 8);
-        c(k ? { top: T, right: Math.min(Math.max(8, innerWidth - g.right), innerWidth - _ - 8) } : { top: T, left: Math.min(Math.max(8, g.left), innerWidth - _ - 8) });
+        let _ = Math.min(250, innerWidth - 16), k = document.documentElement.dir === "rtl", dn = g.bottom + E + 110 < innerHeight, up = !dn && g.top - E - 16 > 0, T = dn ? { top: g.bottom + 8 } : up ? { bottom: innerHeight - g.top + 8 } : { top: 8 };
+        c(k ? { ...T, transformOrigin: (up ? "bottom" : "top") + " right", right: Math.min(Math.max(8, innerWidth - g.right), innerWidth - _ - 8) } : { ...T, transformOrigin: (up ? "bottom" : "top") + " left", left: Math.min(Math.max(8, g.left), innerWidth - _ - 8) });
       }
     }, v = (g) => {
       g.button > 0 || (m.current = [g.clientX, g.clientY], clearTimeout(f.current), f.current = setTimeout(b, 420));
@@ -13672,15 +13715,17 @@ Please report this to https://github.com/markedjs/marked.`, e) {
       let E = m.current;
       E && Math.hypot(g.clientX - E[0], g.clientY - E[1]) > 8 && clearTimeout(f.current);
     }, h = () => clearTimeout(f.current);
-    return y("div", { className: `msg user ${o ? "lifted" : ""}`, children: [e.attachments?.length > 0 && r("div", { className: "att-row right", children: e.attachments.map((g, E) => g.pasted ? r(iS, { a: g, onOpen: () => s(g) }, E) : y("button", { className: "att", "data-n": g.name || g.path, onClick: () => a(g.path), children: [r("span", { className: "att-ic", children: r(jl, { size: 16 }) }), y("span", { className: "att-t", children: [r("b", { children: pxBase(g.name || g.path) }), r("small", { children: xn(g.name || g.path).toUpperCase() || "FILE" })] })] }, E)) }), e.text && r("div", { ref: p, className: "bubble", dir: "auto", onPointerDown: v, onPointerMove: S, onPointerUp: h, onPointerCancel: h, onContextMenu: (g) => {
+    return y("div", { className: `msg user ${o ? "lifted" : ""}`, children: [e.attachments?.length > 0 && r("div", { className: "att-row right", ref: e.text ? void 0 : p, onPointerDown: e.text ? void 0 : v, onPointerMove: e.text ? void 0 : S, onPointerUp: e.text ? void 0 : h, onPointerCancel: e.text ? void 0 : h, onContextMenu: e.text ? void 0 : (g) => {
       g.preventDefault(), b();
-    }, children: e.text }), i && r(sm, { a: i, \u0437\u0430\u043A\u0440\u044B\u0442\u044C: () => s(null) }), u && r(sm, { a: { full: e.text }, title: "Select text", \u0437\u0430\u043A\u0440\u044B\u0442\u044C: () => d(false) }), o && (0, oi.createPortal)(y(ve, { children: [r("div", { className: "lift-back", onClick: () => c(false) }), y("div", { className: "lift-menu", role: "menu", style: o, children: [y("button", { role: "menuitem", onClick: async () => {
-      c(false), await ni(e.text) || l.notify("Copy failed");
-    }, children: [r("span", { className: "grow", children: "Copy" }), r(Zl, { size: 17 })] }), y("button", { role: "menuitem", onClick: () => {
-      c(false), d(true);
-    }, children: [r("span", { className: "grow", children: "Select text" }), r(cy, { size: 17 })] }), n && y("button", { role: "menuitem", onClick: () => {
-      c(false), n(t);
-    }, children: [r("span", { className: "grow", children: "Edit" }), r(Gl, { size: 17 })] })] })] }), document.body)] });
+    }, children: e.attachments.map((g, E) => g.pasted ? r(iS, { a: g, onOpen: () => s(g) }, E) : y("button", { className: "att", "data-n": g.name || g.path, onClick: () => a(g.path), children: [r("span", { className: "att-ic", children: r(jl, { size: 16 }) }), y("span", { className: "att-t", children: [r("b", { children: pxBase(g.name || g.path) }), r("small", { children: xn(g.name || g.path).toUpperCase() || "FILE" })] })] }, E)) }), e.text && r("div", { ref: p, className: "bubble", dir: "auto", onPointerDown: v, onPointerMove: S, onPointerUp: h, onPointerCancel: h, onContextMenu: (g) => {
+      g.preventDefault(), b();
+    }, children: e.text }), i && r(sm, { a: i, \u0437\u0430\u043A\u0440\u044B\u0442\u044C: () => s(null) }), u && r(sm, { a: { full: psTxt }, title: "Select text", \u0437\u0430\u043A\u0440\u044B\u0442\u044C: () => d(false) }), o && (0, oi.createPortal)(y(ve, { children: [r("div", { className: `lift-back ${psCl ? "out" : ""}`, onClick: closeM }), y("div", { className: `lift-menu cl ${psCl ? "out" : ""} ${e.text ? "" : "solo"}`, role: "menu", style: o, children: [psWhen && r("div", { className: "lm-date", dir: "ltr", children: psWhen }), e.text && y("button", { role: "menuitem", onClick: async () => {
+      closeM(), await ni(psTxt) || l.notify((pxAr() ? "\u062A\u0639\u0630\u0651\u0631 \u0627\u0644\u0646\u0633\u062E" : rn("Copy failed")));
+    }, children: [r(Zl, { size: 18 }), r("span", { className: "grow", children: (pxAr() ? "\u0646\u0633\u062E \u0627\u0644\u0631\u0633\u0627\u0644\u0629" : rn("Copy message")) })] }), e.text && y("button", { role: "menuitem", onClick: () => {
+      closeM(), d(true);
+    }, children: [r(cy, { size: 18 }), r("span", { className: "grow", children: (pxAr() ? "\u062A\u062D\u062F\u064A\u062F \u0627\u0644\u0646\u0635" : rn("Select text")) })] }), n && y("button", { role: "menuitem", onClick: () => {
+      closeM(), n(t);
+    }, children: [r(Gl, { size: 18 }), r("span", { className: "grow", children: (pxAr() ? "\u062A\u0639\u062F\u064A\u0644" : rn("Edit")) })] })] })] }), document.body)] });
   }
   function NA({ open: e, setOpen: t, openPath: n, setOpenPath: a }) {
     let l = Oe(), i = l.settings.project || "", [s, o] = (0, w.useState)(null), [c, u] = (0, w.useState)(null);
@@ -13698,16 +13743,13 @@ Please report this to https://github.com/markedjs/marked.`, e) {
         return;
       }
       let b = "", v = xn(n);
-      return u({ path: n, loading: true }), jc.has(v) ? Pn(i, n).then((S) => {
-        b = S, u({ path: n, img: S });
-      }).catch((S) => u({ path: n, error: S.message })) : Q(`/api/file?project=${We(i)}&path=${We(n)}`).then((S) => u({ path: n, ...typeof S == "string" ? { content: S } : S })).catch((S) => u({ path: n, error: S.message })), () => {
+      return u({ path: n, loading: true }), Q(`/api/file?project=${We(i)}&path=${We(n)}`).then((S) => u({ path: n, ...typeof S == "string" ? { content: S } : S })).catch((S) => u({ path: n, error: S.message })), () => {
         b && URL.revokeObjectURL(b);
       };
     }, [n, i]), !e) return null;
     let p = c && (c.content ?? c.text ?? ""), f = async (b) => {
       try {
-        let v = await Pn(i, b, true);
-        Yc(b.split("/").pop(), v), setTimeout(() => URL.revokeObjectURL(v), 2e3);
+        Yc(b.split("/").pop(), __rawUrl(i, b, true));
       } catch (v) {
         l.notify(v.message);
       }
@@ -13718,7 +13760,7 @@ Please report this to https://github.com/markedjs/marked.`, e) {
         l.notify(v.message);
       }
     };
-    return y("aside", { className: `panel ${c ? "has-file" : ""}`, children: [y("div", { className: "panel-head", children: [c ? y(ve, { children: [r("button", { className: "icon-btn sm", onClick: () => a(null), "aria-label": "Back", children: r(rs, { size: 16 }) }), r("b", { className: "ell", title: c.path, children: c.path.split("/").pop() }), r("small", { className: "muted ell", children: c.path })] }) : y(ve, { children: [r(Pp, { size: 16 }), r("b", { children: i || "Workspace" }), r("small", { className: "muted", children: "files" })] }), r("span", { className: "grow" }), c && !c.loading && y(ve, { children: [p && r("button", { className: "icon-btn sm", title: "Copy", onClick: () => ni(p), children: r(Zl, { size: 15 }) }), r("button", { className: "icon-btn sm", title: "Download", onClick: () => f(c.path), children: r(Vc, { size: 15 }) }), r("button", { className: "icon-btn sm", title: "Share", onClick: () => fcShare(Pn, ni, (m1) => l.notify(m1), i, c.path, p), children: fcIcon("share", 15) }), r("button", { className: "icon-btn sm", title: "Delete", onClick: () => m(c.path), children: r(cn, { size: 15 }) })] }), !c && r("button", { className: "icon-btn sm", title: "Refresh", onClick: d, children: r(Ao, { size: 15 }) }), r("button", { className: "icon-btn sm", onClick: () => t(false), "aria-label": "Close", children: r(bt, { size: 16 }) })] }), r("div", { className: "panel-body", children: c ? c.loading ? y("div", { className: "center muted", children: [r(yl, {}), " Loading\u2026"] }) : c.error ? r("div", { className: "msg-err", children: c.error }) : c.img ? r("div", { className: "img-view", children: r("img", { src: c.img, alt: c.path }) }) : xn(c.path) === "md" ? r("div", { className: "md-view", children: r(ai, { content: p }) }) : r(Nu, { code: p, lang: Zc[xn(c.path)], lineNumbers: true }) : s ? s.error ? r("div", { className: "msg-err", children: s.error }) : s.length ? r("div", { className: "tree", children: s.map((b) => y("button", { className: `tree-row ${b.dir ? "dir" : ""}`, style: { paddingInlineStart: 10 + 14 * (b.path.split("/").length - 1) }, onClick: () => !b.dir && a(b.path), children: [b.dir ? r(Xl, { size: 15 }) : r(jl, { size: 15 }), r("span", { className: "grow ell", children: b.name }), !b.dir && r("small", { className: "muted", children: Jn(b.size || 0) })] }, b.path)) }) : r("div", { className: "center muted", children: "No files yet. Files the agent creates appear here." }) : r("div", { className: "center muted", children: r(yl, {}) }) })] });
+    return y("aside", { className: `panel ${c ? "has-file" : ""}`, children: [y("div", { className: "panel-head", children: [c ? y(ve, { children: [r("button", { className: "icon-btn sm", onClick: () => a(null), "aria-label": "Back", children: r(rs, { size: 16 }) }), r("b", { className: "ell", title: c.path, children: c.path.split("/").pop() }), r("small", { className: "muted ell", children: c.path })] }) : y(ve, { children: [r(Pp, { size: 16 }), r("b", { children: i || "Workspace" }), r("small", { className: "muted", children: "files" })] }), r("span", { className: "grow" }), c && !c.loading && y(ve, { children: [p && r(__CopyBtn, { text: p }), r("button", { className: "icon-btn sm", title: "Download", onClick: () => f(c.path), children: r(Vc, { size: 15 }) }), r("button", { className: "icon-btn sm", title: "Share", onClick: () => __shareFile(i, c.path, (m1) => l.notify(m1)), children: fcIcon("share", 15) }), r("button", { className: "icon-btn sm", title: "Delete", onClick: () => m(c.path), children: r(cn, { size: 15 }) })] }), !c && r("button", { className: "icon-btn sm", title: "Refresh", onClick: d, children: r(Ao, { size: 15 }) }), r("button", { className: "icon-btn sm", onClick: () => t(false), "aria-label": "Close", children: r(bt, { size: 16 }) })] }), r("div", { className: "panel-body", children: c ? c.loading ? y("div", { className: "center muted", children: [r(yl, {}), " Loading\u2026"] }) : c.error ? r("div", { className: "msg-err", children: (window.psPre ? window.psPre(c.error) : c.error) }) : r(__FileBody, { kind: c.kind, name: c.name || c.path.split("/").pop(), size: c.size, text: c.text ?? c.content, truncated: c.truncated, src: __rawUrl(i, c.path), zipUrl: `/api/file/zip?project=${We(i)}&path=${We(c.path)}` }) : s ? s.error ? r("div", { className: "msg-err", children: (window.psPre ? window.psPre(s.error) : s.error) }) : s.length ? r("div", { className: "tree", children: s.map((b) => y("button", { className: `tree-row ${b.dir ? "dir" : ""}`, "data-p": b.dir ? void 0 : b.path, ref: (e) => { e && (e.__api = Q, e.__pj = i); }, style: { paddingInlineStart: 10 + 14 * (b.path.split("/").length - 1) }, onClick: () => !b.dir && a(b.path), children: [b.dir ? r(Xl, { size: 15 }) : r(jl, { size: 15 }), r("span", { className: "grow ell", children: b.name }), !b.dir && r("small", { className: "muted", children: Jn(b.size || 0) })] }, b.path)) }) : r("div", { className: "center muted", children: "No files yet. Files the agent creates appear here." }) : r("div", { className: "center muted", children: r(yl, {}) }) })] });
   }
   function TA({ onPick: e, onSpit: t, onRoom: n }) {
     let a = Oe(), [l, i] = (0, w.useState)([]);
@@ -13867,7 +13909,7 @@ Please report this to https://github.com/markedjs/marked.`, e) {
     }, children: s.settings.project && r("i", { className: "pdot" }) })] })] }), a && r(aA, { r: a, onClose: () => l(null), filesOn: t, onFiles: () => n(!t) }), k ? y("div", { className: "welcome", children: [y("div", { className: "hello", children: [r(si, { size: 64, \u043F\u0430\u043F\u043A\u0430: "welcome", once: true }), r("h1", { className: "hello-line", children: F_() }, F_())] }), r(lm, { centered: true })] }) : y(ve, { children: [r("div", { className: "thread", ref: o, onScroll: (A) => {
       let M = A.currentTarget;
       u(M.scrollHeight - M.scrollTop - M.clientHeight < 80);
-    }, children: y("div", { className: "thread-inner", ref: v, children: [f.map((A, M) => d === M ? r("div", { className: "msg user editing", children: r(lm, { editing: { index: M, text: A.text, attachments: A.attachments }, onDoneEdit: () => p(null) }) }, A.id || M) : A.role === "user" ? r(SA, { m: A, index: M, onEdit: m ? null : p, onOpenFile: e }, A.id || M) : r(eS, { m: A, isLast: M === f.length - 1 && !m, onOpenFile: e }, A.id || M)), m && r(eS, { m: { blocks: m.blocks, files: m.files, error: m.error }, live: m, onOpenFile: e, \u0432\u043E\u043F\u0440\u043E\u0441: f.findLast?.((A) => A.role === "user")?.text }), r("div", { className: "send-spacer", ref: S, "aria-hidden": "true" })] }) }), r(xA, { \u0446\u0435\u043B\u044C: o }), r(lm, { \u043D\u0430\u0434: r("button", { type: "button", className: c ? "to-bottom tb-off" : "to-bottom", tabIndex: c ? -1 : 0, "aria-hidden": c ? "true" : void 0, onClick: () => b(true), "aria-label": "Scroll to bottom", children: r(J2, { size: 16 }) }) })] })] });
+    }, children: y("div", { className: "thread-inner", ref: v, children: [f.map((A, M) => d === M ? r("div", { className: "msg user editing", children: r(lm, { editing: { index: M, text: A.text, attachments: A.attachments }, onDoneEdit: () => p(null) }) }, A.id || M) : A.role === "user" ? r(SA, { m: A, index: M, onEdit: m ? null : (ix) => window.dispatchEvent(new CustomEvent("ps-edit-msg", { detail: { index: ix, text: f[ix]?.text || "", attachments: f[ix]?.attachments || [] } })), onOpenFile: e }, A.id || M) : r(eS, { m: A, isLast: M === f.length - 1 && !m, onOpenFile: e }, A.id || M)), m && r(eS, { m: { blocks: m.blocks, files: m.files, error: m.error }, live: m, onOpenFile: e, \u0432\u043E\u043F\u0440\u043E\u0441: f.findLast?.((A) => A.role === "user")?.text }), r("div", { className: "send-spacer", ref: S, "aria-hidden": "true" })] }) }), r(xA, { \u0446\u0435\u043B\u044C: o }), s.chat?.shared ? r(__AddBar, { token: s.chat._token, arrow: r("button", { type: "button", className: c ? "to-bottom tb-off" : "to-bottom", tabIndex: c ? -1 : 0, "aria-hidden": c ? "true" : void 0, onClick: () => b(true), "aria-label": "Scroll to bottom", children: r(J2, { size: 16 }) }) }) : r(lm, { \u043D\u0430\u0434: r("button", { type: "button", className: c ? "to-bottom tb-off" : "to-bottom", tabIndex: c ? -1 : 0, "aria-hidden": c ? "true" : void 0, onClick: () => b(true), "aria-label": "Scroll to bottom", children: r(J2, { size: 16 }) }) })] })] });
   }
   function AA({ \u0440\u0435\u0436\u0438\u043C: e, \u0433\u043E\u0442\u043E\u0432\u043E: t }) {
     let n = e === "setup", [a, l] = (0, w.useState)(0), [i, s] = (0, w.useState)(""), [o, c] = (0, w.useState)(""), [u, d] = (0, w.useState)(""), [p, f] = (0, w.useState)(""), [m, b] = (0, w.useState)(false), [sp, setSp] = (0, w.useState)(false), v = n && !R2();
@@ -13893,7 +13935,7 @@ Please report this to https://github.com/markedjs/marked.`, e) {
       n();
       let a = () => t((l) => ({ ...l || {}, authed: false, admin: true }));
       return addEventListener("ps-auth", a), () => removeEventListener("ps-auth", a);
-    }, [n]), e ? e.error ? y("div", { className: "gate", children: [r("div", { className: "msg-err", children: e.error }), r("button", { className: "btn ghost", onClick: n, children: "Retry" })] }) : e.authed ? r(MA, { \u043F\u043E\u0447\u0442\u0430: e.email, \u043F\u0440\u043E\u0444\u0438\u043B\u044C: e, \u0437\u0430\u0434\u0430\u0442\u044C\u041F\u0440\u043E\u0444\u0438\u043B\u044C: (a) => t((l) => ({ ...l, ...a })), \u0432\u044B\u0439\u0442\u0438: async () => {
+    }, [n]), e ? e.error ? y("div", { className: "gate", children: [r("div", { className: "msg-err", children: window.psPre ? window.psPre(e.error) : e.error }), r("button", { className: "btn ghost", onClick: n, children: "Retry" })] }) : e.authed ? r(MA, { \u043F\u043E\u0447\u0442\u0430: e.email, \u043F\u0440\u043E\u0444\u0438\u043B\u044C: e, \u0437\u0430\u0434\u0430\u0442\u044C\u041F\u0440\u043E\u0444\u0438\u043B\u044C: (a) => t((l) => ({ ...l, ...a })), \u0432\u044B\u0439\u0442\u0438: async () => {
       try {
         await Q("/api/auth/logout", "POST", {});
       } catch {
@@ -13901,6 +13943,7 @@ Please report this to https://github.com/markedjs/marked.`, e) {
       Zp(""), t({ admin: true, authed: false });
     } }) : r(AA, { \u0440\u0435\u0436\u0438\u043C: e.admin ? "login" : "setup", \u0433\u043E\u0442\u043E\u0432\u043E: (a) => t({ admin: true, authed: true, email: a }) }) : r("div", { className: "gate" });
   }
+  var __xTok = () => location.pathname.match(/^\/x\/([A-Za-z0-9_-]{16,64})$/)?.[1];
   function MA({ \u043F\u043E\u0447\u0442\u0430: e, \u043F\u0440\u043E\u0444\u0438\u043B\u044C: t, \u0437\u0430\u0434\u0430\u0442\u044C\u041F\u0440\u043E\u0444\u0438\u043B\u044C: n, \u0432\u044B\u0439\u0442\u0438: a }) {
     let [l, i] = (0, w.useState)(() => /admin|dashboard/.test(location.pathname) || location.hash === "#settings"), s = { ...H4(), \u043F\u043E\u0447\u0442\u0430: e, \u043F\u0440\u043E\u0444\u0438\u043B\u044C: t, \u0437\u0430\u0434\u0430\u0442\u044C\u041F\u0440\u043E\u0444\u0438\u043B\u044C: n, \u0432\u044B\u0439\u0442\u0438: a, openSettings: (S) => {
       window.__psTab = S || "", i(true);
@@ -13920,18 +13963,19 @@ Please report this to https://github.com/markedjs/marked.`, e) {
       }, 15e3);
       return () => clearInterval(S);
     }, [s.loadBoot]);
-    let b = () => location.pathname.match(/^\/s\/([a-f0-9]{12})$/)?.[1], v = (0, w.useRef)(null);
+    let b = () => location.pathname.match(/^\/[cs]\/([a-f0-9]{12})$/)?.[1], __sh = () => location.pathname.match(/^\/r\/([A-Za-z0-9_-]{16,64})$/)?.[1], v = (0, w.useRef)(null);
     return (0, w.useEffect)(() => {
       let S = () => {
         let h = b();
-        h ? s.openChat(h) : (v.current = null, s.newChat());
+        h ? s.openChat(h) : __sh() ? s.openShared(__sh()) : (v.current = null, s.newChat());
       };
-      return b() && s.openChat(b()), jp({ sync: S, notify: (h) => s.notify(rn(h)) }), () => jp({ sync: null, notify: null });
+      return b() ? s.openChat(b()) : __sh() && s.openShared(__sh()), jp({ sync: S, notify: (h) => s.notify(rn(h)) }), () => jp({ sync: null, notify: null });
     }, []), (0, w.useEffect)(() => {
+      if (s.chat?.shared) return;
       let S = s.chat?.id || null;
       if (S === v.current) return;
       v.current = S;
-      let h = S ? `/s/${S}` : "/";
+      let h = S ? `/c/${S}` : "/";
       location.pathname !== h && history.pushState(null, "", h);
     }, [s.chat?.id]), (0, w.useEffect)(() => {
       document.title = s.chat?.title ? `${s.chat.title} - Titan` : "Titan";
@@ -13967,11 +14011,267 @@ Please report this to https://github.com/markedjs/marked.`, e) {
         } })[T]?.();
       };
       return addEventListener("keydown", S), () => removeEventListener("keydown", S);
-    }, [s, l]), r(tS.Provider, { value: s, children: y("div", { className: `app ${o ? "side-open" : ""} ${u ? "panel-open" : ""}`, children: [r(q4, { open: o, setOpen: c, onSettings: () => i(true) }), o && r("div", { className: "scrim", onClick: () => c(false) }), !o && y("button", { className: "glass-btn mobile-menu", onClick: () => c(true), "aria-label": "Open sidebar", children: [y("svg", { width: "20", height: "20", viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: "2", strokeLinecap: "round", children: [r("path", { d: "M4 8h16" }), r("path", { d: "M4 16h10" })] }), (s.boot?.running || []).some((_d) => _d !== s.chat?.id) && r("span", { className: "dot" })] }), r(kA, { onOpenFile: m, panelOpen: u, setPanelOpen: d }), r(NA, { open: u, setOpen: d, openPath: p, setOpenPath: f }), l && r(em, { onClose: () => {
+    }, [s, l]), (__xTok() ? r(tS.Provider, { value: s, children: y(ve, { children: [r(__SharedFile, { token: __xTok() }), s.toast && r("div", { className: "toast", dir: "auto", children: s.toast })] }) }) : r(tS.Provider, { value: s, children: y("div", { className: `app ${o ? "side-open" : ""} ${u ? "panel-open" : ""}`, children: [r(q4, { open: o, setOpen: c, onSettings: () => i(true) }), o && r("div", { className: "scrim", onClick: () => c(false) }), !o && y("button", { className: "glass-btn mobile-menu", onClick: () => c(true), "aria-label": "Open sidebar", children: [y("svg", { width: "20", height: "20", viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: "2", strokeLinecap: "round", children: [r("path", { d: "M4 8h16" }), r("path", { d: "M4 16h10" })] }), (s.boot?.running || []).some((_d) => _d !== s.chat?.id) && r("span", { className: "dot" })] }), r(kA, { onOpenFile: m, panelOpen: u, setPanelOpen: d }), r(NA, { open: u, setOpen: d, openPath: p, setOpenPath: f }), l && r(em, { onClose: () => {
       i(false), location.hash && history.replaceState(null, "", location.pathname), s.loadBoot();
-    } }), s.bootErr && y("div", { className: "banner", children: [r(Jc, { size: 15 }), s.bootErr, r("button", { className: "btn ghost sm", onClick: s.loadBoot, children: "Retry" })] }), s.toast && r("div", { className: "toast", dir: "auto", children: s.toast })] }) });
+    } }), s.bootErr && y("div", { className: "banner", children: [r(Jc, { size: 15 }), s.bootErr, r("button", { className: "btn ghost sm", onClick: s.loadBoot, children: "Retry" })] }), s.toast && r("div", { className: "toast", dir: "auto", children: s.toast })] }) }));
   }
-  var rS = ".set-content,.settings-body,.set-nav,.side-list,.pop,.pop-scroll,.pv-models,.pv-chips,.pv-list,.cm-scroll,.ui-list,.fp-body,.sheet-body,.panel-body,.src-list,.think-body,.think-text,.ap-list,.list.scroll,.lift-menu,.welcome,.thread,.mini-menu";
+  // ===================== unified file viewer (workspace panel, modal, shared page) =====================
+  var __SV = {
+    play: '<path d="M8 5.5v13l11-6.5z" fill="currentColor" stroke="none"/>',
+    pause: '<rect x="6.5" y="5" width="4" height="14" rx="1.2" fill="currentColor" stroke="none"/><rect x="13.5" y="5" width="4" height="14" rx="1.2" fill="currentColor" stroke="none"/>',
+    zin: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5M11 8v6M8 11h6"/>',
+    zout: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5M8 11h6"/>',
+    dl: '<path d="M12 4v11"/><path d="m7 11 5 5 5-5"/><path d="M5 20h14"/>',
+    plus: '<path d="M12 5v14M5 12h14"/>'
+  };
+  var __ico = (k, s = 18) => w.createElement("svg", { width: s, height: s, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2, strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": true, dangerouslySetInnerHTML: { __html: __SV[k] || "" } });
+  var __ext = (n) => { const m = /\.([A-Za-z0-9]+)$/.exec(String(n || "")); return m ? m[1].toLowerCase() : ""; };
+  var __mmss = (s) => { s = Math.max(0, Math.floor(s || 0)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; };
+  var __rawUrl = (project, path, dl) => `/api/file/raw?project=${We(project || "")}&path=${We(path)}${dl ? "&dl=1" : ""}`;
+  var __fileIcon = (kind, name) => { const e = __ext(name); return fcIcon(kind === "image" ? "image" : kind === "video" ? "video" : kind === "audio" ? "audio" : kind === "pdf" ? "pdf" : kind === "docx" ? "doc" : kind === "archive" ? "archive" : e === "html" ? "web" : kind === "text" ? "code" : "file", 26); };
+  function __Note({ children }) { return r("div", { className: "fv-note", children }); }
+  function __Audio({ src }) {
+    const au = (0, w.useRef)(null), raf = (0, w.useRef)(0), N = 72;
+    const [pk, setPk] = (0, w.useState)(null), [pl, setPl] = (0, w.useState)(false), [t, setT] = (0, w.useState)(0), [d, setD] = (0, w.useState)(0), [bad, setBad] = (0, w.useState)(false);
+    (0, w.useEffect)(() => {
+      let dead = false;
+      (async () => {
+        try {
+          const res = await fetch(src, { headers: Xp() });
+          if (!res.ok) throw 0;
+          const AC = window.AudioContext || window.webkitAudioContext, ac = new AC(), a = await ac.decodeAudioData(await res.arrayBuffer());
+          const ch = a.getChannelData(0), step = Math.max(1, Math.floor(ch.length / N)), out = [];
+          for (let i = 0; i < N; i++) { let m = 0; const from = i * step, to = Math.min(ch.length, from + step), hop = Math.max(1, Math.floor(step / 200)); for (let j = from; j < to; j += hop) { const v = Math.abs(ch[j]); if (v > m) m = v; } out.push(m); }
+          const mx = Math.max(...out) || 1;
+          ac.close && ac.close();
+          !dead && setPk(out.map((v) => Math.max(.1, v / mx)));
+        } catch { !dead && setPk(Array.from({ length: N }, (_, i) => .22 + .55 * Math.abs(Math.sin(i * .55) * Math.cos(i * .21)))); }
+      })();
+      return () => { dead = true; };
+    }, [src]);
+    (0, w.useEffect)(() => () => cancelAnimationFrame(raf.current), []);
+    const loop = () => { if (au.current) setT(au.current.currentTime); raf.current = requestAnimationFrame(loop); };
+    const toggle = () => { const a = au.current; if (!a) return; a.paused ? a.play().catch(() => setBad(true)) : a.pause(); };
+    const seek = (e) => { const a = au.current; if (!a || !(a.duration > 0)) return; const b = e.currentTarget.getBoundingClientRect(); a.currentTime = Math.min(1, Math.max(0, (e.clientX - b.left) / b.width)) * a.duration; setT(a.currentTime); };
+    const frac = d > 0 ? t / d : 0, head = Math.floor(frac * N);
+    if (bad) return r(__Note, { children: "This audio can't be played in your browser. Use Download to listen to it." });
+    return y("div", { className: `fv-audio ${pl ? "playing" : ""}`, dir: "ltr", children: [
+      r("audio", { ref: au, src, preload: "metadata", onLoadedMetadata: (e) => setD(e.currentTarget.duration || 0), onDurationChange: (e) => setD(e.currentTarget.duration || 0), onPlay: () => { setPl(true); cancelAnimationFrame(raf.current); raf.current = requestAnimationFrame(loop); }, onPause: () => { setPl(false); cancelAnimationFrame(raf.current); }, onEnded: () => { setPl(false); setT(0); cancelAnimationFrame(raf.current); }, onError: () => setBad(true) }),
+      y("div", { className: "fv-a-row", children: [
+        r("button", { type: "button", className: "fv-a-play", onClick: toggle, "aria-label": pl ? "Pause" : "Play", children: __ico(pl ? "pause" : "play", 22) }),
+        r("div", { className: "fv-wave", onPointerDown: seek, role: "slider", "aria-label": "Seek", children: (pk || Array.from({ length: N }, () => .12)).map((v, i) => r("i", { className: i < head ? "on" : i === head ? "on head" : "", style: { height: 12 + v * 88 + "%" } }, i)) }),
+        y("span", { className: "fv-a-time", children: [__mmss(t), " / ", __mmss(d)] })
+      ] })
+    ] });
+  }
+  function __Video({ src }) {
+    const [bad, setBad] = (0, w.useState)(false);
+    if (bad) return r(__Note, { children: "This video can't be played in your browser. Use Download to watch it." });
+    return r("div", { className: "fv-video", children: r("video", { src, controls: true, playsInline: true, preload: "metadata", onError: () => setBad(true) }) });
+  }
+  function __ZoomBar({ z, setZ, label }) {
+    const st = (v) => setZ(Math.min(3, Math.max(.5, Math.round((z + v) * 100) / 100)));
+    return y("div", { className: "fv-bar", children: [
+      r("span", { className: "fv-bar-l", children: label }), r("span", { className: "grow" }),
+      r("button", { type: "button", className: "fv-b", onClick: () => st(-.25), disabled: z <= .5, "aria-label": "Zoom out", children: __ico("zout", 17) }),
+      r("button", { type: "button", className: "fv-b txt", onClick: () => setZ(1), "aria-label": "Reset zoom", children: Math.round(z * 100) + "%" }),
+      r("button", { type: "button", className: "fv-b", onClick: () => st(.25), disabled: z >= 3, "aria-label": "Zoom in", children: __ico("zin", 17) })
+    ] });
+  }
+  var __pdfP;
+  function __pdfjs() { return __pdfP || (__pdfP = import("/vendor/pdf.min.mjs").then((m) => (m.GlobalWorkerOptions.workerSrc = "/vendor/pdf.worker.min.mjs", m))); }
+  function __Pdf({ src }) {
+    const host = (0, w.useRef)(null), docR = (0, w.useRef)(null), [z, setZ] = (0, w.useState)(1), [n, setN] = (0, w.useState)(0), [err, setErr] = (0, w.useState)(""), [lib, setLib] = (0, w.useState)(null);
+    (0, w.useEffect)(() => {
+      let dead = false;
+      setErr(""); setN(0);
+      (async () => {
+        try {
+          const L = await __pdfjs(), res = await fetch(src, { headers: Xp() });
+          if (!res.ok) throw new Error("HTTP " + res.status);
+          const doc = await L.getDocument({ data: new Uint8Array(await res.arrayBuffer()) }).promise;
+          if (dead) return;
+          docR.current = doc; setLib(L); setN(doc.numPages);
+        } catch (e) { !dead && setErr(e.message || "Unable to open this PDF"); }
+      })();
+      return () => { dead = true; try { docR.current?.destroy(); } catch { } docR.current = null; };
+    }, [src]);
+    (0, w.useEffect)(() => {
+      const doc = docR.current, el = host.current;
+      if (!doc || !el || !n) return;
+      let dead = false;
+      el.replaceChildren();
+      const wBase = Math.max(220, el.clientWidth - 24), io = new IntersectionObserver((es) => es.forEach((en) => { if (en.isIntersecting && !en.target.__d) { en.target.__d = 1; draw(en.target); } }), { root: el, rootMargin: "700px 0px" });
+      async function draw(pg) {
+        try {
+          const page = await doc.getPage(+pg.dataset.n);
+          if (dead) return;
+          const b = page.getViewport({ scale: 1 }), scale = wBase * z / b.width, vp = page.getViewport({ scale }), dpr = Math.min(2, window.devicePixelRatio || 1), cv = document.createElement("canvas");
+          cv.width = Math.floor(vp.width * dpr); cv.height = Math.floor(vp.height * dpr); cv.style.width = vp.width + "px"; cv.style.height = vp.height + "px";
+          pg.style.width = vp.width + "px"; pg.style.height = vp.height + "px"; pg.replaceChildren(cv);
+          await page.render({ canvasContext: cv.getContext("2d"), viewport: vp, transform: dpr !== 1 ? [dpr, 0, 0, dpr, 0, 0] : void 0 }).promise;
+          if (dead) return;
+          const tl = document.createElement("div"); tl.className = "textLayer"; tl.style.setProperty("--scale-factor", scale); tl.style.setProperty("--total-scale-factor", scale); pg.appendChild(tl);
+          try { await new lib.TextLayer({ textContentSource: page.streamTextContent(), container: tl, viewport: vp }).render(); } catch { }
+        } catch { }
+      }
+      doc.getPage(1).then((p1) => {
+        if (dead) return;
+        const b = p1.getViewport({ scale: 1 }), hh = Math.round(wBase * z * b.height / b.width);
+        for (let i = 1; i <= n; i++) { const pg = document.createElement("div"); pg.className = "fv-pg"; pg.dataset.n = i; pg.style.width = Math.round(wBase * z) + "px"; pg.style.height = hh + "px"; el.appendChild(pg); io.observe(pg); }
+      });
+      return () => { dead = true; io.disconnect(); };
+    }, [n, z, lib]);
+    if (err) return r(__Note, { children: err });
+    return y("div", { className: "fv-pdf", children: [r(__ZoomBar, { z, setZ, label: n ? `${n} page${n > 1 ? "s" : ""}` : "Loading…" }), r("div", { className: "fv-pages", ref: host })] });
+  }
+  var __jszP;
+  function __jszip() { return window.JSZip ? Promise.resolve(window.JSZip) : __jszP || (__jszP = new Promise((ok, no) => { const s = document.createElement("script"); s.src = "/vendor/jszip.min.js"; s.onload = () => ok(window.JSZip); s.onerror = () => no(new Error("Couldn't load the document reader")); document.head.appendChild(s); })); }
+  async function __docxToHtml(buf) {
+    const z = await (await __jszip()).loadAsync(buf), W = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
+    const xml = async (p) => { const f = z.file(p); return f ? new DOMParser().parseFromString(await f.async("string"), "application/xml") : null; };
+    const doc = await xml("word/document.xml");
+    if (!doc) throw new Error("This isn't a valid .docx file");
+    const rels = await xml("word/_rels/document.xml.rels"), relMap = {};
+    rels && [...rels.getElementsByTagName("Relationship")].forEach((e) => { relMap[e.getAttribute("Id")] = e.getAttribute("Target"); });
+    const kids = (n, t) => [...n.childNodes].filter((c) => c.localName === t), first = (n, t) => kids(n, t)[0];
+    const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+    const on = (e) => e && e.getAttribute("w:val") !== "0" && e.getAttribute("w:val") !== "false";
+    async function run(rn) {
+      const pr = first(rn, "rPr");
+      let open = "", close = "";
+      if (pr) {
+        if (on(first(pr, "b"))) { open += "<b>"; close = "</b>" + close; }
+        if (on(first(pr, "i"))) { open += "<i>"; close = "</i>" + close; }
+        if (on(first(pr, "u"))) { open += "<u>"; close = "</u>" + close; }
+        if (on(first(pr, "strike"))) { open += "<s>"; close = "</s>" + close; }
+        const col = first(pr, "color"), cv = col && (col.getAttribute("w:val") || "");
+        if (cv && /^[0-9a-fA-F]{6}$/.test(cv)) { open += `<span style="color:#${cv}">`; close = "</span>" + close; }
+      }
+      let out = "";
+      for (const c of rn.childNodes) {
+        if (c.localName === "t") out += esc(c.textContent);
+        else if (c.localName === "tab") out += "&emsp;";
+        else if (c.localName === "br") out += "<br>";
+        else if (c.localName === "drawing" || c.localName === "pict") {
+          const bl = c.getElementsByTagName("a:blip")[0], id = bl && bl.getAttribute("r:embed"), tg = id && relMap[id];
+          if (tg) { const f = z.file("word/" + tg.replace(/^\//, "").replace(/^word\//, "")); if (f) { const ex = tg.split(".").pop().toLowerCase(); out += `<img alt="" src="data:image/${ex === "jpg" ? "jpeg" : /^[a-z0-9]+$/.test(ex) ? ex : "png"};base64,${await f.async("base64")}">`; } }
+        }
+      }
+      return open + out + close;
+    }
+    async function para(p, inCell) {
+      const pPr = first(p, "pPr");
+      let tag = "p", style = "";
+      if (pPr) {
+        const ps = first(pPr, "pStyle"), sv = ps && ps.getAttribute("w:val") || "", m = /^(?:Heading|heading|Titre)\s?(\d)$/.exec(sv);
+        if (m) tag = "h" + Math.min(6, +m[1]); else if (/^Title$/i.test(sv)) tag = "h1";
+        const jc = first(pPr, "jc"), j = jc && jc.getAttribute("w:val");
+        if (j === "center") style += "text-align:center;"; else if (j === "right" || j === "end") style += "text-align:right;"; else if (j === "both") style += "text-align:justify;";
+        if (!inCell && first(pPr, "numPr")) tag = "li";
+      }
+      let inner = "";
+      for (const c of p.childNodes) { if (c.localName === "r") inner += await run(c); else if (c.localName === "hyperlink") for (const r2 of kids(c, "r")) inner += await run(r2); }
+      return { tag, html: `<${tag}${style ? ` style="${style}"` : ""} dir="auto">${inner || "<br>"}</${tag}>` };
+    }
+    async function table(t) {
+      let h = "<table>";
+      for (const tr of kids(t, "tr")) { h += "<tr>"; for (const tc of kids(tr, "tc")) { let cell = ""; for (const c of tc.childNodes) if (c.localName === "p") cell += (await para(c, true)).html; h += `<td dir="auto">${cell}</td>`; } h += "</tr>"; }
+      return h + "</table>";
+    }
+    const body = doc.getElementsByTagNameNS(W, "body")[0] || doc.documentElement;
+    let html = "", list = false;
+    for (const nd of body.childNodes) {
+      if (nd.localName === "p") { const p = await para(nd); if (p.tag === "li") { if (!list) { html += "<ul>"; list = true; } } else if (list) { html += "</ul>"; list = false; } html += p.html; }
+      else { if (list) { html += "</ul>"; list = false; } if (nd.localName === "tbl") html += await table(nd); }
+    }
+    return list ? html + "</ul>" : html;
+  }
+  function __Docx({ src }) {
+    const [html, setHtml] = (0, w.useState)(null), [err, setErr] = (0, w.useState)(""), [z, setZ] = (0, w.useState)(1);
+    (0, w.useEffect)(() => {
+      let dead = false;
+      setHtml(null); setErr("");
+      (async () => { try { const res = await fetch(src, { headers: Xp() }); if (!res.ok) throw new Error("HTTP " + res.status); const h = await __docxToHtml(await res.arrayBuffer()); !dead && setHtml(h); } catch (e) { !dead && setErr(e.message || "Unable to open this document"); } })();
+      return () => { dead = true; };
+    }, [src]);
+    if (err) return r(__Note, { children: err });
+    if (html == null) return y("div", { className: "center muted", children: [r(yl, {}), " Loading…"] });
+    return y("div", { className: "fv-pdf", children: [r(__ZoomBar, { z, setZ, label: "Document" }), r("div", { className: "fv-pages", children: r("div", { className: "fv-doc", style: { fontSize: 15 * z + "px", width: `min(${Math.round(760 * z)}px, 100%)` }, dangerouslySetInnerHTML: { __html: html } }) })] });
+  }
+  function __Archive({ zipUrl, name, size, kind }) {
+    const [d, setD] = (0, w.useState)(null), [err, setErr] = (0, w.useState)("");
+    (0, w.useEffect)(() => { setD(null); setErr(""); zipUrl && Q(zipUrl).then(setD).catch((e) => setErr(e.message)); }, [zipUrl]);
+    return y("div", { className: "fv-arch", children: [
+      y("div", { className: "fv-bigcard", children: [r("span", { className: "fv-bigic", children: __fileIcon(kind || "archive", name) }), y("div", { className: "fv-bigmeta", children: [r("b", { className: "ell", dir: "auto", children: name }), y("small", { className: "muted", children: [(__ext(name) || "file").toUpperCase(), size != null ? " · " + Jn(size) : "", d ? ` · ${d.count} item${d.count === 1 ? "" : "s"}` : ""] })] })] }),
+      err && r("div", { className: "msg-err", children: window.psPre ? window.psPre(err) : err }),
+      zipUrl && !d && !err && y("div", { className: "center muted", children: [r(yl, {}), " Reading…"] }),
+      d && y("div", { className: "fv-list", children: [d.items.map((it) => y("div", { className: "fv-li", children: [r("span", { className: "fv-li-i", children: fcIcon(it.dir ? "archive" : "file", 15) }), r("span", { className: "grow ell", dir: "auto", children: it.name }), !it.dir && r("small", { className: "muted", children: Jn(it.size) })] }, it.name)), d.truncated && r("div", { className: "fv-li muted", children: `+ ${d.count - d.items.length} more…` })] }),
+      !zipUrl && r(__Note, { children: "No preview for this file type. Use Download to open it." })
+    ] });
+  }
+  function __FileBody({ kind, name, src, size, text, truncated, zipUrl }) {
+    const e = __ext(name);
+    if (kind === "image") return r("div", { className: "img-view", children: r("img", { src, alt: name }) });
+    if (kind === "video") return r(__Video, { src });
+    if (kind === "audio") return r(__Audio, { src });
+    if (kind === "pdf") return r(__Pdf, { src });
+    if (kind === "docx") return r(__Docx, { src });
+    if (kind === "archive") return r(__Archive, { zipUrl, name, size, kind });
+    if (kind === "text") return e === "md" ? r("div", { className: "md-view", children: r(ai, { content: text || "" }) }) : y(ve, { children: [r(Nu, { code: text || "", lang: Zc[e], lineNumbers: true }), truncated && r("div", { className: "fv-note", children: "Showing the first part of this file. Download it to see everything." })] });
+    return r(__Archive, { name, size, kind: "file" });
+  }
+  // fetches workspace file info then renders the right viewer
+  function __WsFile({ project, path, onMeta }) {
+    const [d, setD] = (0, w.useState)(null), [err, setErr] = (0, w.useState)("");
+    (0, w.useEffect)(() => { let dead = false; setD(null); setErr(""); Q(`/api/file?project=${We(project || "")}&path=${We(path)}`).then((x) => { if (!dead) { setD(x); onMeta && onMeta(x); } }).catch((e) => !dead && setErr(e.message)); return () => { dead = true; }; }, [project, path]);
+    if (err) return r("div", { className: "msg-err", children: window.psPre ? window.psPre(err) : err });
+    if (!d) return y("div", { className: "center muted", children: [r(yl, {}), " Loading…"] });
+    return r(__FileBody, { kind: d.kind, name: d.name || path.split("/").pop(), size: d.size, text: d.text, truncated: d.truncated, src: __rawUrl(project, path), zipUrl: `/api/file/zip?project=${We(project || "")}&path=${We(path)}` });
+  }
+  // ===================== shared links: /x/<token> (file) =====================
+  function __SharedFile({ token }) {
+    const [d, setD] = (0, w.useState)(null), [err, setErr] = (0, w.useState)(""), app = Oe();
+    (0, w.useEffect)(() => { Q(`/api/shared/${token}`).then((x) => setD(x.file)).catch((e) => setErr(e.message)); }, [token]);
+    const src = `/api/shared/${token}/raw`, dl = `${src}?dl=1`;
+    const fileName = d?.name || "";
+    return y("div", { className: "sf-page", children: [
+      y("header", { className: "sf-head", children: [
+        r("button", { type: "button", className: "sf-brand", onClick: () => { location.href = "/"; }, "aria-label": "Titan", children: r(si, { size: 22, играть: false }) }),
+        d && y("div", { className: "sf-title", children: [r("span", { className: "sf-ic", children: __fileIcon(d.kind, fileName) }), y("div", { className: "sf-meta", children: [r("b", { className: "ell", dir: "auto", title: fileName, children: fileName }), y("small", { className: "muted", children: [(__ext(fileName) || "file").toUpperCase(), " · ", Jn(d.size || 0)] })] })] }),
+        r("span", { className: "grow" }),
+        d && y("a", { className: "sf-dl", href: dl, download: fileName, children: [__ico("dl", 17), r("span", { children: "Download" })] })
+      ] }),
+      r("main", { className: "sf-body", children: err ? y("div", { className: "sf-err", children: [r("b", { children: "Link unavailable" }), r("small", { className: "muted", children: window.psPre ? window.psPre(err) : err })] }) : !d ? y("div", { className: "center muted", children: [r(yl, {}), " Loading…"] }) : r(__FileBody, { kind: d.kind, name: fileName, size: d.size, text: d.text, truncated: d.truncated, src, zipUrl: `/api/shared/${token}/zip` }) })
+    ] });
+  }
+  // ===================== shared chat: the "Add" bar that replaces the composer =====================
+  function __AddBar({ token, arrow }) {
+    const app = Oe(), [busy, setBusy] = (0, w.useState)(false);
+    const add = async () => {
+      if (busy) return;
+      setBusy(true);
+      try { const x = await Q(`/api/shared/${token}/add`, "POST", {}); await app.loadChats(); app.openChat(x.id); }
+      catch (e) { app.notify(e.message); setBusy(false); }
+    };
+    return y("div", { className: `composer-wrap shared-add ${busy ? "busy" : ""}`, children: [arrow && r("div", { className: "tb-anchor", children: arrow }), r("div", { className: "cmp-slot", style: { height: 56 }, children: r("div", { className: "cmp", children: r("button", { type: "button", className: "sa-btn", onClick: add, disabled: busy, children: busy ? r(yl, { size: 18 }) : y(ve, { children: [__ico("plus", 18), r("span", { children: "Add" })] }) }) }) })] });
+  }
+  async function __shareFile(project, path) {
+    window.__psShare(Q, { project, path });
+  }
+  async function __shareChat(id) {
+    window.__psShare(Q, { chat: id });
+  }
+  
+  function __CopyIcon({ done, size = 15, A = Zl, B = nt }) {
+    return y("span", { className: `ci ${done ? "on" : ""}`, style: { width: size, height: size }, "aria-hidden": "true", children: [r("span", { className: "ci-a", children: r(A, { size }) }), r("span", { className: "ci-b", children: r(B, { size }) })] });
+  }
+
+  function __CopyBtn({ text, size = 15 }) {
+    const [d, setD] = w.useState(false);
+    return r("button", { type: "button", className: "icon-btn sm", title: "Copy", "aria-label": "Copy", onClick: async () => { if (await ni(text)) { setD(true); setTimeout(() => setD(false), 1500); } }, children: r(__CopyIcon, { done: d, size }) });
+  }
+var rS = ".set-content,.settings-body,.set-nav,.side-list,.pop,.pop-scroll,.pv-models,.pv-chips,.pv-list,.cm-scroll,.ui-list,.fp-body,.sheet-body,.panel-body,.src-list,.think-body,.think-text,.ap-list,.list.scroll,.lift-menu,.welcome,.thread,.mini-menu";
   var oS = /* @__PURE__ */ new WeakMap();
   function cS(e) {
     if (!e.isConnected) return;
@@ -14181,4 +14481,24 @@ Please report this to https://github.com/markedjs/marked.`, e) {
   addEventListener("resize", () => kick(500));
   document.addEventListener("transitionend", () => kick(120), true);
   attach();
+})();
+
+// scroll-to-bottom arrow rides above the composer in every state: --tb-up = how far .cmp sticks out of its slot
+(() => {
+  const ro = new ResizeObserver((es) => { for (const e of es) apply(e.target.closest(".composer-wrap")); });
+  const seen = new WeakSet();
+  function apply(wrap) {
+    if (!wrap) return;
+    const slot = wrap.querySelector(".cmp-slot"), cmp = slot && slot.querySelector(":scope > .cmp");
+    if (!cmp) return;
+    wrap.style.setProperty("--tb-up", Math.max(0, Math.round(cmp.offsetHeight - slot.offsetHeight)) + "px");
+  }
+  function scan() {
+    document.querySelectorAll(".composer-wrap").forEach((w) => {
+      const slot = w.querySelector(".cmp-slot"), cmp = slot && slot.querySelector(":scope > .cmp");
+      if (cmp && !seen.has(cmp)) { seen.add(cmp); ro.observe(cmp); ro.observe(slot); }
+    });
+  }
+  new MutationObserver(scan).observe(document.documentElement, { childList: true, subtree: true });
+  scan();
 })();

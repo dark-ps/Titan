@@ -5,7 +5,7 @@
    The mask strength follows --ef-pt / --ef-pb (set by the scroll watcher), so nothing is dimmed at rest. */
 
 /* Chat */
-html body .main > .thread[data-ef]:not(:has(.msg.lifted)) {
+html body .main > .thread[data-ef] {
   --f-h: calc(var(--sat, 0px) + 22px);
   --f-e: calc(var(--sat, 0px) + 104px);
   -webkit-mask-image: linear-gradient(to bottom,
@@ -18,11 +18,7 @@ html body .main > .thread[data-ef]:not(:has(.msg.lifted)) {
       rgb(0 0 0 / calc(1 - 0.1408 * var(--ef-pt, 0))) calc(var(--f-h) + (var(--f-e) - var(--f-h)) * 0.74),
       rgb(0 0 0 / calc(1 - 0.0334 * var(--ef-pt, 0))) calc(var(--f-h) + (var(--f-e) - var(--f-h)) * 0.88),
       rgb(0 0 0 / calc(1 - 0.0 * var(--ef-pt, 0))) calc(var(--f-h) + (var(--f-e) - var(--f-h)) * 1),
-      #000 calc(100% - var(--cmp-h, 96px) * .72),
-      rgb(0 0 0 / .7) calc(100% - var(--cmp-h, 96px) * .52),
-      rgb(0 0 0 / .3) calc(100% - var(--cmp-h, 96px) * .32),
-      rgb(0 0 0 / .08) calc(100% - var(--cmp-h, 96px) * .16),
-      transparent calc(100% - 4px)) !important;
+      #000 calc(100% - var(--cmp-h,96px)*.95),rgb(0 0 0/.86) calc(100% - var(--cmp-h,96px)*.65),rgb(0 0 0/.68) calc(100% - var(--cmp-h,96px)*.35),rgb(0 0 0/.55) 100%) !important;
   mask-image: linear-gradient(to bottom,
       rgb(0 0 0 / calc(1 - .84 * var(--ef-pt, 0))) 0,
       rgb(0 0 0 / calc(1 - 0.84 * var(--ef-pt, 0))) var(--f-h),
@@ -33,11 +29,7 @@ html body .main > .thread[data-ef]:not(:has(.msg.lifted)) {
       rgb(0 0 0 / calc(1 - 0.1408 * var(--ef-pt, 0))) calc(var(--f-h) + (var(--f-e) - var(--f-h)) * 0.74),
       rgb(0 0 0 / calc(1 - 0.0334 * var(--ef-pt, 0))) calc(var(--f-h) + (var(--f-e) - var(--f-h)) * 0.88),
       rgb(0 0 0 / calc(1 - 0.0 * var(--ef-pt, 0))) calc(var(--f-h) + (var(--f-e) - var(--f-h)) * 1),
-      #000 calc(100% - var(--cmp-h, 96px) * .72),
-      rgb(0 0 0 / .7) calc(100% - var(--cmp-h, 96px) * .52),
-      rgb(0 0 0 / .3) calc(100% - var(--cmp-h, 96px) * .32),
-      rgb(0 0 0 / .08) calc(100% - var(--cmp-h, 96px) * .16),
-      transparent calc(100% - 4px)) !important;
+      #000 calc(100% - var(--cmp-h,96px)*.95),rgb(0 0 0/.86) calc(100% - var(--cmp-h,96px)*.65),rgb(0 0 0/.68) calc(100% - var(--cmp-h,96px)*.35),rgb(0 0 0/.55) 100%) !important;
 }
 
 /* Settings: same profile at the top, short fade at the bottom */
@@ -361,3 +353,265 @@ html body .set-sec.px.px div.px-search:focus-within{border-color:color-mix(in sr
 .px-search-ic{flex:none;height:46px;display:grid;place-items:center}
 .px-search-sep{flex:none;width:1px;height:20px;margin-top:13px;background:color-mix(in srgb,var(--text) 22%,transparent)}
 html body .set-sec.px.px div.px-search>textarea{flex:1;min-width:0;height:22px;box-sizing:content-box!important;margin:12px 0!important;padding:0!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;outline:0!important;resize:none!important;min-height:0!important;max-height:110px;overflow-y:hidden;font:inherit;font-size:16px!important;line-height:22px!important;color:var(--text);transition:height .18s cubic-bezier(.32,.72,0,1);-webkit-mask-image:none!important;mask-image:none!important}
+
+/* scroll-to-bottom arrow rides above the composer in every state (grown, menu open) */
+.tb-anchor{transform:translateY(calc(-1 * var(--tb-up,0px)));transition:transform .28s cubic-bezier(.32,.72,0,1)}
+/* an opened step keeps the exact same title size (no bolder/wider text) */
+html body .step.open .step-t{font-weight:inherit}
+
+/* ---- edge fades: none on the chat / settings scrollers; a soft dissolve only beneath the composer ---- */
+html body .main > .thread.thread.thread.thread.thread.thread.thread[data-ef],html body .main > .thread.thread.thread.thread.thread.thread.thread,
+html body .settings-page .set-content.set-content.set-content,
+html body .settings-page .set-nav.set-nav.set-nav,
+html body .settings-page .settings-body.settings-body.settings-body{
+  -webkit-mask:none!important;mask:none!important;-webkit-mask-image:none!important;mask-image:none!important}
+html body .main > .composer-wrap:not(.centered){isolation:isolate}
+html body .main > .composer-wrap:not(.centered):before{
+  display:block!important;content:""!important;position:absolute;z-index:-1;left:0;right:0;top:-46px;bottom:-40px;pointer-events:none;
+  background:linear-gradient(to bottom,transparent 0,color-mix(in srgb,var(--bg) 35%,transparent) 14px,color-mix(in srgb,var(--bg) 80%,transparent) 30px,var(--bg) 52px)!important}
+html body .main > .composer-wrap:not(.centered) .cmp{background:linear-gradient(var(--cmp-bg),var(--cmp-bg)),var(--bg)!important}
+/* menus / lists keep a soft fade, and never end in a hard straight cut */
+html body [data-ef]:not(.thread):not(.set-content):not(.set-nav):not(.settings-body){
+  --g-t:calc(var(--g-ts,18px)*max(var(--ef-pt,0),.5));--g-b:calc(var(--g-bs,18px)*max(var(--ef-pb,0),.5))}
+/* a running sub-step: lighter, different glow + breathing dot so it never looks stuck */
+.timeline .step-t.shimmer{background-image:linear-gradient(100deg,var(--muted) 38%,color-mix(in srgb,var(--text) 72%,var(--muted)) 50%,var(--muted) 62%);background-size:260% 100%;animation:shimmer 2.8s ease-in-out infinite}
+.timeline .step-dot.running{animation:dotbreath 1.5s ease-in-out infinite}
+@keyframes dotbreath{0%,100%{opacity:.5}50%{opacity:1}}
+.steps.single .steps-head{width:100%}
+.steps.single .steps-head .step-secs{margin-inline-start:auto;font-size:12.5px;opacity:.65}
+.steps.single .steps-head .step-chev{opacity:.5;flex:none}
+
+/* ================= unified file viewer + shared pages ================= */
+.sf-page{position:fixed;inset:0;display:flex;flex-direction:column;overflow-y:auto;background:var(--bg);color:var(--text);-webkit-overflow-scrolling:touch}
+.sf-head{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:12px;padding:calc(12px + var(--sat,0px)) 16px 12px;background:var(--bg);border-bottom:1px solid var(--line)}
+.sf-brand{display:grid;place-items:center;width:36px;height:36px;border:0;background:none;color:var(--text);flex:none;padding:0}
+.sf-title{display:flex;align-items:center;gap:10px;min-width:0}
+.sf-ic{display:grid;place-items:center;width:42px;height:42px;border-radius:13px;background:var(--card);border:1px solid var(--line);flex:none}
+.sf-meta{display:flex;flex-direction:column;min-width:0;gap:1px}
+.sf-meta b{font-size:15px;line-height:1.3;font-weight:600}
+.sf-meta small{font-size:12px}
+.sf-dl{display:inline-flex;align-items:center;gap:8px;height:38px;padding:0 16px;border-radius:19px;background:var(--text);color:var(--bg);font-weight:600;font-size:14px;text-decoration:none;flex:none;transition:transform .15s,opacity .15s}
+.sf-dl:active{transform:scale(.96);opacity:.85}
+.sf-body{flex:1;min-width:0;width:100%;max-width:920px;margin:0 auto;padding:16px 16px calc(24px + var(--sab,0px));display:flex;flex-direction:column}
+.sf-body .fv-pdf{height:calc(100dvh - 130px)}
+.sf-err{margin:auto;display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;padding:40px 20px}
+.fv-note{padding:18px;border:1px solid var(--line);border-radius:14px;color:var(--muted);text-align:center;font-size:14px;margin:12px 0}
+.fv-video{border-radius:16px;overflow:hidden;background:#000;margin:auto 0}
+.fv-video video{display:block;width:100%;max-height:72dvh;background:#000}
+.fv-audio{border:1px solid var(--line);background:var(--card);border-radius:20px;padding:14px;margin:8px 0}
+.fv-a-row{display:flex;align-items:center;gap:12px}
+.fv-a-play{flex:none;width:46px;height:46px;border-radius:50%;border:0;background:var(--text);color:var(--bg);display:grid;place-items:center;transition:transform .15s}
+.fv-a-play:active{transform:scale(.9)}
+.fv-wave{flex:1;min-width:0;height:48px;display:flex;align-items:center;gap:1.5px;cursor:pointer;touch-action:none}
+.fv-wave i{flex:1 1 0;min-width:0;border-radius:2px;background:color-mix(in srgb,var(--muted) 45%,transparent);transition:background .15s}
+.fv-wave i.on{background:var(--text)}
+.fv-audio.playing .fv-wave i.head{animation:fvpulse .45s ease-in-out infinite alternate}
+@keyframes fvpulse{from{transform:scaleY(.75)}to{transform:scaleY(1.3)}}
+.fv-a-time{flex:none;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums;min-width:70px;text-align:end}
+.fv-pdf{display:flex;flex-direction:column;min-height:320px;height:100%}
+.fv-bar{display:flex;align-items:center;gap:4px;padding:2px 0 8px;flex:none}
+.fv-bar-l{font-size:13px;color:var(--muted)}
+.fv-b{height:34px;min-width:34px;padding:0 8px;border-radius:10px;border:0;background:none;color:var(--text);display:grid;place-items:center;font-size:13px;transition:opacity .15s,transform .15s}
+.fv-b:active{transform:scale(.9)}.fv-b:disabled{opacity:.3}
+.fv-pages{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;align-items:center;gap:12px;padding:4px 0 12px;-webkit-overflow-scrolling:touch}
+.fv-pg{position:relative;flex:none;background:#fff;box-shadow:0 2px 16px rgba(0,0,0,.28);border-radius:3px;overflow:hidden}
+.fv-pg canvas{display:block}
+.fv-pg .textLayer{position:absolute;inset:0;overflow:clip;line-height:1;text-size-adjust:none;transform-origin:0 0}
+.fv-pg .textLayer :is(span,br){color:transparent;position:absolute;white-space:pre;cursor:text;transform-origin:0 0}
+.fv-pg .textLayer ::selection{background:rgba(40,120,255,.35)}
+.fv-doc{background:#fff;color:#1b1b1b;padding:30px 26px;border-radius:6px;box-shadow:0 2px 16px rgba(0,0,0,.25);line-height:1.65;overflow-wrap:anywhere;min-height:50dvh;flex:none}
+.fv-doc h1,.fv-doc h2,.fv-doc h3,.fv-doc h4{line-height:1.3;margin:.9em 0 .4em}.fv-doc h1{font-size:1.7em}.fv-doc h2{font-size:1.4em}.fv-doc h3{font-size:1.2em}
+.fv-doc p{margin:.5em 0}.fv-doc ul{padding-inline-start:1.4em;margin:.5em 0}.fv-doc img{max-width:100%;height:auto}
+.fv-doc table{border-collapse:collapse;width:100%;margin:.8em 0}.fv-doc td{border:1px solid #cfcfcf;padding:6px 9px;vertical-align:top}
+.fv-arch{display:flex;flex-direction:column;gap:10px}
+.fv-bigcard{display:flex;align-items:center;gap:12px;padding:14px;border:1px solid var(--line);border-radius:16px;background:var(--card)}
+.fv-bigic{width:48px;height:48px;border-radius:14px;display:grid;place-items:center;background:var(--bg);flex:none}
+.fv-bigmeta{display:flex;flex-direction:column;min-width:0;gap:2px}
+.fv-list{border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.fv-li{display:flex;gap:10px;align-items:center;padding:9px 12px;font-size:13.5px;border-bottom:1px solid var(--line)}.fv-li:last-child{border-bottom:0}
+.fv-li-i{display:grid;place-items:center;color:var(--muted);flex:none}
+.panel-body .fv-pdf,.vw-modal .fv-pdf{height:100%;max-height:100%}
+.vw-modal .fv-audio,.vw-modal .fv-arch,.vw-modal .fv-video{margin:16px}
+.shared-add .cmp{display:flex;align-items:center;padding:6px}
+.shared-add .sa-btn{width:100%;height:100%;min-height:44px;border-radius:999px;border:0;background:var(--text);color:var(--bg);font-weight:600;font-size:15px;display:flex;align-items:center;justify-content:center;gap:8px;transition:transform .15s,opacity .2s}
+.shared-add .sa-btn:active{transform:scale(.98)}
+.shared-add.busy .cmp{opacity:.7;transition:opacity .25s}
+
+.note .oc-markdown{color:var(--text)!important;font-size:inherit!important}
+
+/* copy icon morph: copy -> check, smooth both ways, no background square */
+.ci{position:relative;display:inline-block;flex:none;vertical-align:middle}
+.ci>span{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;transition:transform .32s cubic-bezier(.34,1.56,.64,1),opacity .2s ease,filter .25s ease}
+.ci .ci-a{opacity:1;transform:scale(1) rotate(0)}
+.ci .ci-b{opacity:0;transform:scale(.3) rotate(-35deg);filter:blur(2px);color:var(--accent,currentColor)}
+.ci.on .ci-a{opacity:0;transform:scale(.3) rotate(35deg);filter:blur(2px)}
+.ci.on .ci-b{opacity:1;transform:scale(1) rotate(0);filter:none}
+.msg-actions .icon-btn,.panel-head .icon-btn,.lift-menu button,.px-ib,.sf-head .icon-btn{-webkit-tap-highlight-color:transparent}
+.msg-actions .icon-btn.sm,.panel-head .icon-btn.sm,.px-ib{background:transparent!important;box-shadow:none!important;outline:none!important;transition:transform .15s ease,color .2s ease,opacity .2s ease}
+.msg-actions .icon-btn.sm:active,.panel-head .icon-btn.sm:active,.px-ib:active{transform:scale(.86)}
+
+/* file chips: reveal one by one while the toggle button glides down */
+.fc-more.on{transition:grid-template-rows calc(.25s + var(--cnt,1)*.11s) cubic-bezier(.3,.7,.3,1),margin-top .3s ease,visibility 0s!important}
+.fc-more:not(.on){transition:grid-template-rows .3s ease,margin-top .3s ease,visibility 0s .3s!important}
+.fc-more.on .file-chip{transition:opacity .3s ease calc(min(var(--i,0),8)*.11s + .05s),transform .45s cubic-bezier(.3,.9,.3,1) calc(min(var(--i,0),8)*.11s + .05s),background .3s ease,color .3s ease,border-color .3s ease!important}
+.fc-more:not(.on) .file-chip{transition:opacity .15s ease,transform .2s ease!important}
+
+/* rubber-band only inside the chat scroller: page, header and composer stay still */
+html,body{overscroll-behavior:none!important}
+.main>.thread{overscroll-behavior-y:auto;-webkit-overflow-scrolling:touch}
+.sidebar,.composer-wrap,.main>.topbar,.main>.head{overscroll-behavior:none}
+
+@media (min-width:700px){html body .settings-page .set-nav{padding-top:calc(var(--sat,0px) + 64px)!important}}
+
+/* commands (main + sub) in the same muted grey as the model/tokens line, like claude.ai */
+html body .steps-head,html body .steps-head .steps-t,html body .steps.single .steps-head .steps-t{color:var(--muted)!important}
+html body .steps-head:hover,html body .steps-head:hover .steps-t,html body .steps.open>.steps-head,html body .steps.open>.steps-head .steps-t{color:color-mix(in srgb,var(--muted) 78%,var(--text))!important}
+html body .steps-head .step-secs,html body .timeline .step-secs{color:var(--faint)!important}
+html body .steps-head svg{color:var(--faint)!important}
+
+/* connector between sub-steps */
+html body .timeline .step{position:relative}
+html body .timeline .step:before{content:""!important;display:block!important;position:absolute;left:8.5px;top:28px!important;bottom:-8px!important;height:auto!important;width:1.5px;border-radius:1px;background:color-mix(in srgb,var(--faint) 45%,transparent)!important}
+html body .timeline > :last-child .step:before,html body .timeline > .step:last-child:before,html body .timeline .step-fold:last-child .step:before{display:none!important}
+
+/* ---- edit-in-composer (claude.ai style) ---- */
+.edit-note{text-align:center;font-size:12.5px;color:var(--muted);padding:0 16px 8px;animation:psNoteIn .28s var(--ease) both}
+.edit-bar{display:flex;align-items:center;gap:10px;margin:0 0 10px;padding:9px 10px 9px 14px;padding-inline:14px 8px;border-radius:14px;background:var(--hover);color:var(--text2);font-size:14.5px;animation:psBarIn .3s var(--ease) both}
+.edit-bar svg{flex:none;color:var(--muted)}
+.edit-bar .grow{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.edit-bar-x{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:50%;background:none;border:0;color:var(--muted);cursor:pointer;-webkit-tap-highlight-color:transparent;transition:background .15s,color .15s}
+.edit-bar-x:hover,.edit-bar-x:active{background:var(--line);color:var(--text)}
+@keyframes psNoteIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@keyframes psBarIn{from{opacity:0;transform:translateY(-6px) scale(.98)}to{opacity:1;transform:none}}
+
+/* ---- message menu (claude.ai style) ---- */
+.lift-menu.cl{min-width:250px;padding:8px;border-radius:22px;background:var(--card);border:1px solid var(--line);box-shadow:none;transform-origin:top right;animation:psMenuIn .24s cubic-bezier(.2,.9,.25,1.12) both}
+html[dir=ltr] .lift-menu.cl{transform-origin:top left}
+.lift-menu.cl.out{animation:psMenuOut .15s ease-in both}
+.lift-menu.cl .lm-date{padding:10px 14px 12px;margin-bottom:6px;font-size:13.5px;color:var(--muted);border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums;text-align:start;unicode-bidi:plaintext}
+html[dir=rtl] .lift-menu.cl .lm-date{text-align:right}
+.lift-menu.cl button{gap:14px;padding:12px 14px;border-radius:14px;font-size:16px;border-top:0!important;animation:psItemIn .26s cubic-bezier(.2,.8,.2,1) both;transition:background .12s}
+.lift-menu.cl button+button{border-top:0!important;border-radius:14px}
+.lift-menu.cl button:nth-of-type(1){animation-delay:.04s}
+.lift-menu.cl button:nth-of-type(2){animation-delay:.08s}
+.lift-menu.cl button:nth-of-type(3){animation-delay:.12s}
+.lift-menu.cl button svg{flex:none;color:var(--text2)}
+.lift-menu.cl button:active,.lift-menu.cl button:hover{background:var(--hover)}
+.lift-back.out{opacity:0;transition:opacity .15s}
+@keyframes psMenuIn{from{opacity:0;transform:scale(.8) translateY(-10px)}to{opacity:1;transform:none}}
+@keyframes psMenuOut{from{opacity:1;transform:none}to{opacity:0;transform:scale(.88) translateY(-6px)}}
+@keyframes psItemIn{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+
+/* ---- queued message: Send now / cancel ---- */
+.steer.pending .steer-act{justify-content:flex-start;gap:8px;margin-top:8px;padding-inline:0}
+.steer.pending .steer-act button{background:var(--hover)!important;border:1px solid var(--line)!important;color:var(--text2)!important;border-radius:999px;padding:0 14px;height:30px;font-size:13px;font-weight:500;line-height:1;transition:background .15s,color .15s}
+.steer.pending .steer-act button:hover,.steer.pending .steer-act button:active{background:var(--line)!important;color:var(--text)!important}
+.steer.pending .steer-act .steer-x{width:30px;padding:0;justify-content:center;color:var(--muted)!important}
+.lift-menu.cl{box-shadow:none!important;filter:none!important}
+.lift-menu.cl.solo{min-width:170px}.lift-menu.cl.solo button:nth-of-type(1){animation-delay:.04s}
+.lift-menu.cl.solo{min-width:250px}
+
+/* light bottom fade: chat stays faintly visible above and below the input */
+html body .main>.composer-wrap:not(.centered):before{inset:-24px 0 0!important;background:linear-gradient(to bottom,transparent 0,color-mix(in srgb,var(--bg) 10%,transparent) 24px,color-mix(in srgb,var(--bg) 30%,transparent) 55%,color-mix(in srgb,var(--bg) 52%,transparent) 100%)!important}
+.composer-wrap>.gh-t{text-shadow:0 0 3px var(--bg),0 0 6px var(--bg)}
+/* compact message menu, sized per screen */
+.lift-menu.cl,.lift-menu.cl.solo{box-sizing:border-box;width:clamp(176px,52vw,208px);min-width:0;max-width:calc(100vw - 16px);padding:5px;border-radius:16px;animation:psMenuPop .2s cubic-bezier(.22,1,.36,1) both;will-change:transform,opacity}
+.lift-menu.cl .lm-date{padding:6px 10px 7px;margin-bottom:3px;font-size:11.5px;line-height:16px}
+.lift-menu.cl button{gap:10px;min-height:40px;padding:0 10px;border-radius:11px;font-size:14px;animation:psMenuFade .18s ease-out both}
+.lift-menu.cl button+button{border-radius:11px}
+.lift-menu.cl button svg{width:16px;height:16px}
+.lift-menu.cl button:nth-of-type(1){animation-delay:.02s}.lift-menu.cl button:nth-of-type(2){animation-delay:.04s}.lift-menu.cl button:nth-of-type(3){animation-delay:.06s}
+.lift-menu.cl.out{animation:psMenuGone .15s cubic-bezier(.4,0,1,1) both;pointer-events:none}
+@media (min-width:701px){.lift-menu.cl,.lift-menu.cl.solo{width:196px}.lift-menu.cl button{min-height:36px;font-size:13.5px}}
+@media (max-height:480px){.lift-menu.cl button{min-height:34px}.lift-menu.cl .lm-date{padding-block:3px 4px}}
+@keyframes psMenuPop{from{opacity:0;transform:scale(.9)}to{opacity:1;transform:none}}
+@keyframes psMenuGone{from{opacity:1;transform:none}to{opacity:0;transform:scale(.94)}}
+@keyframes psMenuFade{from{opacity:0}to{opacity:1}}
+@media (prefers-reduced-motion:reduce){.lift-menu.cl,.lift-menu.cl button,.lift-menu.cl.out{animation-name:psMenuFade}.lift-menu.cl.out{animation-direction:reverse}}
+.composer-wrap>.disclaimer{text-shadow:0 0 3px var(--bg),0 0 6px var(--bg),0 0 9px var(--bg)}
+
+/* settings sizing per device */
+@media (max-width:700px){
+html body .settings-page .set-content:has(>.set-sec.px){padding-inline:14px!important}
+html body .set-sec.px{gap:8px}
+html body .set-sec.px .px-head{gap:10px}
+html body .set-sec.px .px-hic{width:36px;height:36px;border-radius:12px}
+html body .set-sec.px .px-hic svg{width:18px;height:18px}
+html body .set-sec.px .px-htx h3{font-size:17px!important}
+html body .set-sec.px .px-htx small{font-size:12px}
+html body .set-sec.px .px-btn{min-height:36px;padding:0 13px;font-size:13.5px;border-radius:11px}
+html body .set-sec.px .px-btn.icon{width:36px;padding:0}
+html body .set-sec.px .px-actions>.px-btn{flex:1 1 0;max-width:180px}
+html body .set-sec.px .px-grid{gap:8px}
+html body .set-sec.px .px-card:not(.px-acc):not(.px-skel){padding:11px 12px;gap:8px;border-radius:15px}
+html body .set-sec.px .px-acc-head{padding:9px 11px 10px;gap:5px}
+html body .set-sec.px .px-ava{width:32px;height:32px;border-radius:10px;font-size:13px}
+html body .set-sec.px .px-top{gap:9px}
+html body .set-sec.px .px-top b{font-size:14px}
+html body .set-sec.px .px-desc{font-size:12px;line-height:1.45;-webkit-line-clamp:2}
+html body .set-sec.px .px-tags em{font-size:10.5px;padding:0 7px}
+html body .set-sec.px .px-acc-chev{width:30px;height:30px}
+html body .set-sec.px .px-panel{padding:11px;gap:9px}
+html body .set-sec.px .px-panel input:not([type=checkbox]):not([type=file]),html body .set-sec.px .px-ai input{min-height:38px!important}
+html body .set-sec.px .px-seg button{min-height:32px;font-size:13px}
+html body .set-sec.px.px div.px-search{min-height:42px;border-radius:14px!important;padding:0 12px!important}
+html body .set-sec.px.px div.px-search>textarea{margin:9px 0!important}
+html body .set-sec.px .px-search-ic{height:40px}
+html body .set-sec.px .px-search-sep{margin-top:10px}
+html body .set-sec.px .px-sw:not(.big){width:40px;height:24px}
+html body .set-sec.px .px-sw:not(.big) i{width:18px;height:18px}
+html body .set-sec.px .px-sw:not(.big)[aria-checked=true] i{inset-inline-start:19px}
+html body .set-sec.px .px-empty{padding:22px 14px}
+html body .set-sec.px .mcp-card{padding:9px 11px;border-radius:13px;font-size:13.5px}
+html body .settings-page .set-group>button{padding:9px 12px!important;font-size:14px!important}
+html body .settings-page .set-ic{width:28px;height:28px;border-radius:8px}
+html body .settings-page .set-row{padding:9px 12px}
+html body .settings-page .set-content .seg button{height:36px}
+}
+@media (min-width:701px) and (max-width:1100px){
+html body .set-sec.px .px-btn{min-height:40px;padding:0 16px}
+html body .set-sec.px .px-hic{width:44px;height:44px}
+html body .set-sec.px .px-htx h3{font-size:20px!important}
+html body .set-sec.px .px-ava{width:40px;height:40px}
+html body .set-sec.px .px-grid{grid-template-columns:repeat(auto-fill,minmax(min(240px,100%),1fr));gap:10px}
+}
+
+@media (max-width:700px){
+html body .set-sec.px .px-card:not(.px-acc):not(.px-skel){padding:9px 11px!important;gap:5px!important}
+html body .set-sec.px .px-cmd{padding:4px 8px;font-size:11px;border-radius:8px}
+html body .set-sec.px .px-err{padding:4px 8px;font-size:11.5px;border-radius:8px}
+html body .set-sec.px .px-foot{min-height:0;margin:0}
+html body .set-sec.px .px-foot .px-btn.icon{width:30px;min-height:28px;height:28px}
+html body .set-sec.px .px-state{font-size:11.5px}
+html body .set-sec.px :has(>.px-up){padding:12px!important;gap:4px}
+html body .set-sec.px .px-up{width:34px;height:34px;animation:none}
+html body .set-sec.px .px-up svg{width:18px;height:18px}
+html body .set-sec.px :has(>.px-up) .px-btn{white-space:nowrap}
+html body .set-sec.px :has(>.px-up) small{font-size:11.5px}
+}
+
+@media (max-width:700px){
+html body .settings-page,html body .settings-page .modal .modal-head{--hp-h:38px!important;--hp-fs:14px!important;--hp-ic:18px!important}
+html body .settings-page .modal .modal-head .head-pill{padding-inline-end:15px!important}
+html body .set-sec.px .px-head .px-hic,html body .set-sec.px .px-head h3{display:none}
+html body .set-sec.px .px-head{justify-content:space-between;min-height:36px;padding-inline:4px}
+html body .set-sec.px .px-htx small{margin:0;font-size:13px}
+html body .set-sec.px .px-btn:not(.icon){min-height:34px;height:34px;padding:0 14px;font-size:13px;font-weight:600;border-radius:99px;gap:6px}
+html body .set-sec.px .px-btn:not(.icon) svg{width:15px;height:15px}
+html body .set-sec.px :has(>.px-up) .px-btn{min-width:118px}
+html body .set-sec.px :has(>.px-up) .px-btn:not(.solid){box-shadow:inset 0 0 0 1px var(--line2)}
+html body .set-sec.px :has(>.px-up)>b{font-size:14px}
+}
+
+/* swap fix: the leaving page used to jump 12px down the instant a row was clicked.
+   .cm-scroll has margin-block:-12px, which pulls the in-flow (live) page 12px lower than
+   an absolutely-positioned copy anchored at bottom:0. Compensate so both stay on the same pixels. */
+.cm-leave{bottom:12px}
+
+/* ---- composer menu: soft open (no snap) ---- */
+/* the card used to start at full speed (expo-out, ~1000px/s on frame 1) -> visible jump.
+   Entering menu mode now eases in first, then glides out. Typing auto-grow keeps the old curve. */
+.cmp.menu{transition:height .56s cubic-bezier(.3,.1,.1,1),border-radius .56s cubic-bezier(.3,.1,.1,1),outline-color .2s}
+/* the textarea used to vanish in one frame (display:none via [hidden]); fade it out instead */
+.cmp.menu .cmp-row{position:relative}
+.cmp-row>textarea[hidden]{display:block!important;position:absolute;inset-inline:0;bottom:100%;height:40px!important;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .14s ease-out,visibility 0s .14s}

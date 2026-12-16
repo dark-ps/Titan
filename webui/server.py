@@ -1,4 +1,12 @@
-from __future__ import annotations;import hmac;from.import auth,builder,features,memory;import json;import os;import re;import secrets;import shutil;import subprocess;import sys;import threading;import webbrowser;from http.server import BaseHTTPRequestHandler,ThreadingHTTPServer;from pathlib import Path;from urllib.parse import parse_qs,unquote,urlparse;import base64;from.import chats,database,engine,store;from.store import ApiError;STATIC=Path(__file__).resolve().parent/"static";MAX_BODY=12*1024*1024;MAX_MESSAGE=40_000;ASSETS={"app.js":"application/javascript","extras.js":"application/javascript","feedback.js":"application/javascript","feedback.css":"text/css","app.css":"text/css","app-glass.css":"text/css","titan-logo.svg":"image/svg+xml"};ASSET_DIRS={"fonts":{".woff":"font/woff",".woff2":"font/woff2",".ttf":"font/ttf",".otf":"font/otf"},"animations/loading":{".tgs":"application/gzip"},"animations/step":{".tgs":"application/gzip"},"animations/flow":{".tgs":"application/gzip"},"animations/welcome":{".tgs":"application/gzip"},"animations/think":{".tgs":"application/gzip"}}
+from __future__ import annotations;import hmac;from.import auth,builder,features,memory;import json;import os;import re;import secrets;import shutil;import subprocess;import sys;import threading;import webbrowser;from http.server import BaseHTTPRequestHandler,ThreadingHTTPServer;from pathlib import Path;from urllib.parse import parse_qs,unquote,urlparse;import base64;from.import chats,database,engine,store;from.store import ApiError;STATIC=Path(__file__).resolve().parent/"static";MAX_BODY=12*1024*1024;MAX_MESSAGE=40_000;ASSETS={"app.js":"application/javascript","extras.js":"application/javascript","feedback.js":"application/javascript","denied.js":"application/javascript","feedback.css":"text/css","app.css":"text/css","app-glass.css":"text/css","titan-logo.svg":"image/svg+xml"};ASSET_DIRS={"vendor":{".mjs":"application/javascript",".js":"application/javascript"},"fonts":{".woff":"font/woff",".woff2":"font/woff2",".ttf":"font/ttf",".otf":"font/otf"},"animations/loading":{".tgs":"application/gzip"},"animations/step":{".tgs":"application/gzip"},"animations/flow":{".tgs":"application/gzip"},"animations/welcome":{".tgs":"application/gzip"},"animations/think":{".tgs":"application/gzip"}}
+DENIED="""<!doctype html><html dir="ltr" lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>403 · Titan</title><style>
+:root{--bg:#faf9f5;--card:#fff;--tx:#1f1e1d;--mu:#73726c;--ln:#0000001a;color-scheme:light dark}
+@media(prefers-color-scheme:dark){:root{--bg:#1f1e1d;--card:#2b2a28;--tx:#f4f3ee;--mu:#a5a29a;--ln:#ffffff1a}}
+body{margin:0;min-height:100vh;min-height:100dvh;display:grid;place-items:center;padding:20px;box-sizing:border-box;background:var(--bg);color:var(--tx);font-family:Inter,system-ui,sans-serif;text-align:center}
+main{width:100%;max-width:340px;box-sizing:border-box;padding:28px 22px;border-radius:26px;background:var(--card);border:1px solid var(--ln)}
+b{display:block;font:600 46px/1.1 "Source Serif 4",Georgia,serif}h1{font-size:19px;margin:10px 0 6px}p{margin:0 0 18px;color:var(--mu);font-size:14px;line-height:1.7}
+a{display:inline-block;padding:10px 20px;border-radius:14px;background:var(--tx);color:var(--bg);text-decoration:none;font-size:14px}</style></head>
+<body><main><b>403</b><h1>Access denied</h1><p>The owner revoked this link, so it no longer opens.</p><a href="/">Back to Titan</a></main><script src="/denied.js"></script></body></html>"""
 def _asset_dir_file(rel):
  if re.fullmatch(r"providers/[a-z0-9_-]{1,40}/(dark|light)\.svg",rel):
   f=STATIC/rel;return(f,"image/svg+xml")if f.is_file()else None
@@ -313,10 +321,32 @@ def _build_routes():
  def _(m,q,b):return chats.rename_project(m.group(1),b.get("name"))
  @route("DELETE",r"/api/projects/([^/]+)")
  def _(m,q,b):return chats.delete_project(m.group(1),bool(b.get("remove_files")))
+ @route("GET","/api/public-base")
+ def _(m,q,b):return{"base":_state.get("base")}
  @route("GET","/api/files")
  def _(m,q,b):return chats.tree((q.get("project")or[""])[0])
  @route("GET","/api/file")
  def _(m,q,b):return chats.read_file((q.get("project")or[""])[0],(q.get("path")or[""])[0])
+ @route("GET",r"/api/chats/([a-f0-9]{12})/share")
+ def _(m,q,b):return chats.share_chat_state(m.group(1))
+ @route("GET","/api/files/share")
+ def _(m,q,b):return chats.share_file_state((q.get("project")or[""])[0],(q.get("path")or[""])[0])
+ @route("DELETE","/api/files/share")
+ def _(m,q,b):return chats.share_file_off((q.get("project")or[""])[0],(q.get("path")or[""])[0])
+ @route("POST",r"/api/chats/([a-f0-9]{12})/share")
+ def _(m,q,b):return chats.share_chat(m.group(1))
+ @route("DELETE",r"/api/chats/([a-f0-9]{12})/share")
+ def _(m,q,b):return chats.unshare_chat(m.group(1))
+ @route("POST","/api/files/share")
+ def _(m,q,b):return chats.share_file_make(b.get("project",""),str(b.get("path")or ""))
+ @route("GET",r"/api/shared/([A-Za-z0-9_-]{16,64})")
+ def _(m,q,b):return chats.shared_view(m.group(1))
+ @route("GET",r"/api/shared/([A-Za-z0-9_-]{16,64})/zip")
+ def _(m,q,b):return chats.shared_zip(m.group(1))
+ @route("POST",r"/api/shared/([A-Za-z0-9_-]{16,64})/add")
+ def _(m,q,b):return chats.shared_add(m.group(1))
+ @route("GET","/api/file/zip")
+ def _(m,q,b):return chats.zip_entries((q.get("project")or[""])[0],(q.get("path")or[""])[0])
  @route("DELETE","/api/file")
  def _(m,q,b):return chats.delete_file((q.get("project")or[""])[0],(q.get("path")or[""])[0])
  @route("POST","/api/upload")
@@ -332,6 +362,7 @@ def _build_routes():
   return chats.save_upload(b.get("project",""),str(b.get("name")or "file"),raw)
  return R
 ROUTES=_build_routes()
+_MIME={".mp4":"video/mp4",".m4v":"video/mp4",".webm":"video/webm",".mov":"video/quicktime",".mkv":"video/x-matroska",".ogv":"video/ogg",".mp3":"audio/mpeg",".m4a":"audio/mp4",".aac":"audio/aac",".wav":"audio/wav",".ogg":"audio/ogg",".oga":"audio/ogg",".opus":"audio/ogg",".flac":"audio/flac",".pdf":"application/pdf",".zip":"application/zip",".docx":"application/vnd.openxmlformats-officedocument.wordprocessingml.document",".xlsx":"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",".pptx":"application/vnd.openxmlformats-officedocument.presentationml.presentation",".json":"application/json; charset=utf-8",".md":"text/plain; charset=utf-8",".csv":"text/plain; charset=utf-8"}
 class Handler(BaseHTTPRequestHandler):
  server_version="PsDashboard/1.0"
  def log_message(self,*a):
@@ -346,7 +377,7 @@ class Handler(BaseHTTPRequestHandler):
   data=body if isinstance(body,bytes)else json.dumps(body,ensure_ascii=False).encode("utf-8");self.send_response(code);self.send_header("Content-Type",ctype);self.send_header("Content-Length",str(len(data)));self.send_header("Cache-Control","no-store");self.send_header("X-Content-Type-Options","nosniff");self.send_header("Referrer-Policy","no-referrer")
   if getattr(self,"_cookie",None):self.send_header("Set-Cookie",self._cookie);self._cookie=None
   if ctype.startswith("text/html"):
-   self.send_header("Content-Security-Policy","default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'; " "img-src 'self' data: blob:; connect-src 'self' http://dark.ps:9102 https://dark.ps:9102; frame-ancestors 'none'")
+   self.send_header("Content-Security-Policy","default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'; " "img-src 'self' data: blob:; media-src 'self' blob:; frame-src 'self' blob:; object-src 'none'; worker-src 'self' blob:; connect-src 'self' http://dark.ps:9102 https://dark.ps:9102; frame-ancestors 'none'")
   self.end_headers();self.wfile.write(data)
  @staticmethod
  def _shell(title,script=None):
@@ -403,7 +434,9 @@ class Handler(BaseHTTPRequestHandler):
    if not self._host_ok():
     return self._send(403,{"error":"forbidden host/origin"})
    u=urlparse(self.path);path=u.path
-   if method=="GET" and(path in("/","/chat","/chat.html")or re.fullmatch(r"/s/[a-f0-9]{12}",path)):
+   if method=="GET" and re.fullmatch(r"/[rx]/[A-Za-z0-9_-]{16,64}",path)and database.share_dead(path[3:]):
+    return self._send(403,DENIED.encode("utf-8"),"text/html; charset=utf-8")
+   if method=="GET" and(path in("/","/chat","/chat.html")or re.fullmatch(r"/[cs]/[a-f0-9]{12}",path)or re.fullmatch(r"/[rx]/[A-Za-z0-9_-]{16,64}",path)):
     return self._send(200,self._shell("Titan"),"text/html; charset=utf-8")
    if method=="GET" and path in("/admin","/index.html","/dashboard"):
     return self._send(200,self._shell("Titan · Settings"),"text/html; charset=utf-8")
@@ -448,6 +481,9 @@ class Handler(BaseHTTPRequestHandler):
      return self._stream(sm.group(1),q)
     if path=="/api/file/raw":
      return self._raw_file(q)
+    sr=re.match(r"^/api/shared/([A-Za-z0-9_-]{16,64})/raw$",path)
+    if sr:
+     return self._serve_path(chats.shared_path(sr.group(1)),(q.get("dl")or[""])[0]=="1")
    for meth,rx,fn in ROUTES:
     if meth!=method:
      continue
@@ -483,16 +519,40 @@ class Handler(BaseHTTPRequestHandler):
   except(BrokenPipeError,ConnectionResetError,OSError):
    pass
  def _raw_file(self,q):
-  import mimetypes;project=(q.get("project")or[""])[0];rel=(q.get("path")or[""])[0];p=chats.safe_path(project,rel)
+  project=(q.get("project")or[""])[0];rel=(q.get("path")or[""])[0];p=chats.safe_path(project,rel)
   if not p.is_file():
    raise ApiError("File not found",404)
-  ctype=mimetypes.guess_type(p.name)[0]or "application/octet-stream"
-  if ctype in("text/html","image/svg+xml","application/xhtml+xml"):
+  self._serve_path(p,(q.get("dl")or[""])[0]=="1")
+ def _serve_path(self,p,download=False):
+  import mimetypes;from urllib.parse import quote
+  ext=p.suffix.lower();ctype=_MIME.get(ext)or mimetypes.guess_type(p.name)[0]or "application/octet-stream"
+  pv="pv=1" in self.path and not download
+  if not pv and ctype in("text/html","image/svg+xml","application/xhtml+xml"):
    ctype="text/plain; charset=utf-8"
-  data=p.read_bytes();self.send_response(200);self.send_header("Content-Type",ctype);self.send_header("Content-Length",str(len(data)));self.send_header("Cache-Control","no-store");self.send_header("X-Content-Type-Options","nosniff")
-  if(q.get("dl")or[""])[0]=="1":
-   from urllib.parse import quote;self.send_header("Content-Disposition","attachment; filename*=UTF-8''"+quote(p.name))
-  self.end_headers();self.wfile.write(data)
+  size=p.stat().st_size;start,end,code=0,size-1,200;rng=self.headers.get("Range")or ""
+  mm=re.match(r"bytes=(\d*)-(\d*)$",rng.strip())
+  if mm and size:
+   a,b=mm.groups()
+   if a=="" and b!="":start=max(0,size-int(b))
+   elif a!="":
+    start=int(a)
+    if b!="":end=min(size-1,int(b))
+   if start>end or start>=size:
+    self.send_response(416);self.send_header("Content-Range",f"bytes */{size}");self.send_header("Content-Length","0");self.end_headers();return
+   code=206
+  length=end-start+1 if size else 0
+  self.send_response(code);self.send_header("Content-Type",ctype);self.send_header("Content-Length",str(length));self.send_header("Accept-Ranges","bytes");self.send_header("Cache-Control","no-store");self.send_header("X-Content-Type-Options","nosniff")
+  if code==206:self.send_header("Content-Range",f"bytes {start}-{end}/{size}")
+  if pv:self.send_header("Content-Security-Policy","sandbox allow-scripts")
+  self.send_header("Content-Disposition",("attachment" if download else "inline")+"; filename*=UTF-8''"+quote(p.name))
+  self.end_headers()
+  if not length or self.command=="HEAD":return
+  with open(p,"rb")as fh:
+   fh.seek(start);left=length
+   while left>0:
+    chunk=fh.read(min(262144,left))
+    if not chunk:break
+    self.wfile.write(chunk);left-=len(chunk)
  def do_GET(self):self._handle("GET")
  def do_POST(self):self._handle("POST")
  def do_PUT(self):self._handle("PUT")
@@ -506,6 +566,16 @@ class _Server(ThreadingHTTPServer):
    except Exception:
     pass
   super().server_bind()
+def _public_ip():
+ import ipaddress,urllib.request
+ if os.environ.get("DARKPS_PUBLIC","1")=="0":return None
+ for u in("https://api.ipify.org","https://ifconfig.me/ip"):
+  try:
+   with urllib.request.urlopen(u,timeout=3)as r:
+    ip=ipaddress.ip_address(r.read(64).decode().strip())
+   if ip.version==4 and ip.is_global:return str(ip)
+  except Exception:pass
+ return None
 def _network_ips():
  import ipaddress,socket;found=set();route_ip=None
  for target in(("8.8.8.8",53),("192.0.2.1",9)):
@@ -552,13 +622,14 @@ def start(root=None,open_browser=True,quiet=False):
    cand=_Server(("0.0.0.0",p),Handler)
   except OSError:
    continue
-  cand.token=token;cand.local_ips=_network_ips();port_no=cand.server_address[1];cand.allowed_hosts={f"{ip}:{port_no}" for ip in cand.local_ips}|{f"localhost:{port_no}"};threading.Thread(target=cand.serve_forever,daemon=True,name="ps-dashboard").start()
+  pub=_public_ip();cand.token=token;cand.local_ips=_network_ips();port_no=cand.server_address[1];cand.allowed_hosts={f"{ip}:{port_no}" for ip in cand.local_ips}|{f"localhost:{port_no}"}|({f"{pub}:{port_no}"}if pub else set());threading.Thread(target=cand.serve_forever,daemon=True,name="ps-dashboard").start()
   if _self_check(cand.server_address[1],token):
    srv,port=cand,cand.server_address[1];break
   cand.shutdown();cand.server_close()
  if srv is None:
   return None
- lan_ip=next((ip for ip in srv.local_ips if ip!="127.0.0.1"),"127.0.0.1");url=f"http://{lan_ip}:{port}/"+("" if auth.есть_админ()else f"?t={srv.token}");_state.update(server=srv,url=url)
+ lan_ip=next((ip for ip in srv.local_ips if ip!="127.0.0.1"),"127.0.0.1");url=f"http://{lan_ip}:{port}/"+("" if auth.есть_админ()else f"?t={srv.token}");local=url;url=url.replace(lan_ip,pub,1)if pub else url;_state.update(server=srv,url=url,base=f"http://{pub}:{port}"if pub else None)
+ if pub and not quiet:print("Local:",local,"| Public:",url)
  if not quiet:
   try:
    print(
